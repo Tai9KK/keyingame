@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>小小打字王</title>
+<style>
+*{box-sizing:border-box} body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;background:#fff8e8;color:#26334a}
+button{font:inherit;border:0;cursor:pointer} .app{max-width:1000px;margin:auto;padding:14px}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+h1{font-size:clamp(24px,4vw,38px);margin:0;color:#304d83} .stars{background:#fff;border-radius:22px;padding:9px 15px;font-size:20px;box-shadow:0 3px 0 #eadfca}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+nav button{background:#e5edff;color:#345184;padding:10px 15px;border-radius:16px;font-weight:bold}
+nav button.active{background:#547bd1;color:white}
+.panel{background:#fff;border-radius:24px;padding:clamp(16px,3vw,28px);box-shadow:0 5px 0 #eee2cd;min-height:390px;text-align:center}
+h2{margin:4px 0 8px;font-size:clamp(23px,3vw,32px)} .hint{font-size:clamp(16px,2vw,20px);color:#65718a;margin:8px 0 18px}
+.bigletter{font-size:clamp(100px,22vw,190px);font-weight:900;line-height:1.05;color:#5279cb;text-shadow:0 5px #dce7ff;margin:10px}
+.subletter{font-size:clamp(28px,5vw,44px);color:#f0a33a;font-weight:bold}
+.primary{background:#ffb84d;color:#543b19;border-radius:18px;padding:13px 24px;font-weight:bold;font-size:20px;margin:8px}
+.secondary{background:#e9effb;color:#345184;border-radius:16px;padding:11px 18px;margin:6px}
+.feedback{font-size:clamp(20px,3vw,28px);font-weight:bold;min-height:42px;color:#29945e;margin:10px}
+.progress{height:12px;background:#edf0f5;border-radius:20px;overflow:hidden;margin:16px auto;max-width:480px}
+.bar{height:100%;background:#78c99a;width:0%}
+.choices{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin:16px}
+.choice{background:#f0f4ff;border:3px solid #dce6ff;border-radius:18px;width:78px;height:78px;font-size:34px;font-weight:bold;color:#36558e}
+.choice:active,.primary:active,.secondary:active{transform:scale(.96)}
+.word{font-size:clamp(34px,7vw,62px);letter-spacing:8px;font-weight:bold;color:#5279cb;margin:20px}
+.freebox{font-size:26px;background:#f4f7ff;border-radius:18px;padding:18px;min-height:90px;margin:18px auto;max-width:600px;word-break:break-all}
+footer{text-align:center;color:#8b8d96;font-size:13px;margin:12px}
+.hidden{display:none!important}
+@media(max-width:600px){.app{padding:9px}.panel{min-height:360px}nav button{flex:1;padding:10px 5px;font-size:14px}.choice{width:62px;height:62px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header><h1>🌈 小小打字王</h1><div class="stars">⭐ <span id="stars">0</span></div></header>
+<nav>
+<button class="active" data-mode="hunt">🔎 字母探險</button>
+<button data-mode="match">🧩 大小寫配對</button>
+<button data-mode="order">🚀 字母接力</button>
+<button data-mode="free">🎨 自由打字</button>
+</nav>
+<section class="panel" id="hunt">
+<h2>找到一樣的字母！</h2><div class="hint">看看下面的大字，按下鍵盤上相同的英文字母</div>
+<div class="bigletter" id="huntTarget">A</div><div class="feedback" id="huntFeedback">準備好了嗎？</div>
+<div class="progress"><div class="bar" id="huntBar"></div></div>
+<button class="secondary" onclick="newHunt()">換一個字母</button>
+</section>
+<section class="panel hidden" id="match">
+<h2>幫大小寫字母找朋友！</h2><div class="hint">畫面上的小寫字母，請按出它的大寫朋友</div>
+<div class="bigletter" id="matchTarget">a</div><div class="subletter" id="matchPair">A</div>
+<div class="feedback" id="matchFeedback">找到鍵盤上的大寫字母！</div>
+</section>
+<section class="panel hidden" id="order">
+<h2>火箭升空任務！</h2><div class="hint">從 A 開始，依照順序輸入英文字母</div>
+<div class="bigletter" id="orderTarget">A</div><div class="feedback" id="orderFeedback">準備發射！</div>
+<div class="progress"><div class="bar" id="orderBar"></div></div>
+<div style="font-size:20px;color:#8290a8" id="orderCount">0 / 26</div>
+<button class="secondary" onclick="resetOrder()">重新開始</button>
+</section>
+<section class="panel hidden" id="free">
+<h2>自由打字小天地</h2><div class="hint">想按什麼字母都可以，看看鍵盤帶來什麼驚喜！</div>
+<div class="freebox" id="freeOutput">按下鍵盤上的字母吧！</div>
+<div class="feedback" id="freeFeedback"></div>
+<button class="secondary" onclick="clearFree()">清空畫面</button>
+</section>
+<footer>小提醒：建議每次玩 5～10 分鐘，陪孩子一起探索 ❤️</footer>
+</div>
+<script>
+(function(){
+var stars=0,mode='hunt',huntTarget='A',matchTarget='a',orderIndex=0,freeText='';
+var letters='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+function el(id){return document.getElementById(id)}
+function randLetter(){return letters.charAt(Math.floor(Math.random()*26))}
+function setStars(n){stars+=n;el('stars').innerHTML=stars}
+function newHunt(){huntTarget=randLetter();el('huntTarget').innerHTML=huntTarget;el('huntFeedback').innerHTML='找到鍵盤上的 '+huntTarget+'！';el('huntBar').style.width='0%'}
+function newMatch(){matchTarget=randLetter().toLowerCase();el('matchTarget').innerHTML=matchTarget;el('matchPair').innerHTML=matchTarget.toUpperCase();el('matchFeedback').innerHTML='按下大寫 '+matchTarget.toUpperCase()+'！'}
+function resetOrder(){orderIndex=0;updateOrder();el('orderFeedback').innerHTML='準備發射！'}
+function updateOrder(){el('orderTarget').innerHTML=letters.charAt(orderIndex)||'🎉';el('orderCount').innerHTML=orderIndex+' / 26';el('orderBar').style.width=(orderIndex/26*100)+'%'}
+function showMode(m){mode=m;var names=['hunt','match','order','free'];for(var i=0;i<names.length;i++)el(names[i]).className='panel'+(names[i]===m?'':' hidden');var bs=document.getElementsByTagName('nav')[0].getElementsByTagName('button');for(i=0;i<bs.length;i++)bs[i].className=bs[i].getAttribute('data-mode')===m?'active':''}
+function keyHandler(e){
+var k=e.key;
+if(!k||k.length!==1)return;
+k=k.toUpperCase();
+if(letters.indexOf(k)<0)return;
+if(mode==='hunt'){
+ if(k===huntTarget){setStars(1);el('huntFeedback').innerHTML='🎉 太棒了！答對了！';el('huntBar').style.width='100%';setTimeout(newHunt,850)}
+ else el('huntFeedback').innerHTML='再找找看喔！試試 '+huntTarget;
+}else if(mode==='match'){
+ if(k===matchTarget.toUpperCase()){setStars(1);el('matchFeedback').innerHTML='✨ 配對成功！';setTimeout(newMatch,850)}
+ else el('matchFeedback').innerHTML='這次不是它，再試一次！';
+}else if(mode==='order'){
+ if(k===letters.charAt(orderIndex)){orderIndex++;setStars(1);if(orderIndex>=26){el('orderTarget').innerHTML='🏆';el('orderFeedback').innerHTML='太厲害了！火箭成功升空！';el('orderCount').innerHTML='26 / 26';el('orderBar').style.width='100%'}else{el('orderFeedback').innerHTML='很好！下一個字母是…';updateOrder()}}
+ else el('orderFeedback').innerHTML='下一個要找的是 '+letters.charAt(orderIndex)+' 喔！';
+}else if(mode==='free'){
+ freeText+=k;if(freeText.length>35)freeText=freeText.slice(-35);el('freeOutput').innerHTML=freeText;
+}
+}
+document.addEventListener('keydown',keyHandler,false);
+var nav=document.getElementsByTagName('nav')[0],buttons=nav.getElementsByTagName('button');
+for(var i=0;i<buttons.length;i++)buttons[i].onclick=function(){showMode(this.getAttribute('data-mode'))};
+window.newHunt=newHunt;window.resetOrder=resetOrder;
+window.clearFree=function(){freeText='';el('freeOutput').innerHTML='按下鍵盤上的字母吧！';el('freeFeedback').innerHTML=''};
+newHunt();newMatch();resetOrder();
+})();
+</script>
+</body></html>
