@@ -96,6 +96,7 @@ t.n=0;S.t=t;S.x=1100;S.born=Date.now();S.err=0;
 S.limit=!!t.timed;
 }
 function start(m){
+if(window.LTR_MAP&&window.LTR_MAP.on)window.LTR_MAP.leave();
 S.mode=m;S.on=true;S.i=0;S.got=0;S.streak=0;S.elapsed=0;S.jy=0;S.vy=0;S.total=9999;
 held={};lockUntil=0;menu.style.display="none";pb.style.display=m?"block":"none";focusKey();
 if(m&&REG[m].free){S.t=null;S.msg="👉 按按看！";S.msgT=99999;}else{S.t=null;S.msgT=0;if(m)nextTarget();}
@@ -174,6 +175,7 @@ var seen=0;
 document.addEventListener("keydown",function(e){
 if(e.metaKey||e.ctrlKey)return;
 var n=e.keyCode||e.which;
+if(window.LTR_MAP&&window.LTR_MAP.on){if(window.LTR_MAP.down(n))e.preventDefault();return;}
 if(menu.style.display!=="none"){if(menuKey(n))e.preventDefault();return;}
 if(n===27||n===13){e.preventDefault();if(pb.style.display!=="none")pb.onclick();return;}
 var c=keyName(e);
@@ -184,7 +186,7 @@ if(e.target&&e.target.id==="nm")return;
 var c=String.fromCharCode(e.charCode||e.which).toLowerCase();
 if(Date.now()-seen>50&&/^[a-z;:]$/.test(c)){down(c===":"?";":c);}
 },false);
-document.addEventListener("keyup",function(e){var c=keyName(e);if(c){gotUp=true;delete held[c];}inp.value="";},false);
+document.addEventListener("keyup",function(e){if(window.LTR_MAP&&window.LTR_MAP.on)window.LTR_MAP.up(e.keyCode||e.which);var c=keyName(e);if(c){gotUp=true;delete held[c];}inp.value="";},false);
 window.addEventListener("blur",function(){held={};},false);
 
 var nav=[],sel=0,unlocked=false;
@@ -204,6 +206,7 @@ if(i!==sel&&main>30&&sc<bs){bs=sc;best=i;}
 if(best>=0){sel=best;mark();}
 }
 function show(html,btns){
+if(window.LTR_MAP&&window.LTR_MAP.on)window.LTR_MAP.leave();
 menu.innerHTML=html;menu.style.display="block";menu.scrollTop=0;nav=[];sel=0;walker=null;
 btns.forEach(function(b){
 var el=document.createElement("button");el.innerHTML=b[0];if(b[2])el.className="w";
@@ -226,22 +229,16 @@ var nm=$("nm");if(nm){nm.focus();}else{focusKey();}
 if(!unlocked){unlocked=true;say(" ");sfx([1],0.05);}
 audio();
 },false);
-var GIFTS=["🏠","🏡","⛺","🏰","🌳","🌴","🌲","🌷","🌻","🌹","🍄","🐶","🐱","🐰","🐤","🦋","🐢","⛲","🎡","🎠","🚀","🎈","🌈","⛵"];
+var GIFTS=["🌱","🏠","🐣","🌷","🐛","🐶","🐱","🐰","⛲","🎡","🎠","🚀","🎈","🌈"];
 function land(list,size){return "<div style='font-size:"+size+"px;line-height:1.3'>"+(list.join(" ")||"🌱")+"</div>";}
 function home(){
 S.mode=null;S.on=false;pb.style.display="none";
-var icon={finger:["✋","手指"],chord:["🤝","雙手"],letter:["🔤","字母"],word:["🏃","單字"],speed:["⚡","速度"],free:["🎈","自由"],mix:["🌀","混合"]};
-var at=[[40,100],[40,280],[40,460],[764,100],[764,280],[764,460],[402,440]];
-var b=[["🏝 我的島"+land(D.items.slice(-18),30),island,0,[302,110,420,300],"#ffe9a8"]];
-ORDER.forEach(function(m,i){
-var c=icon[m]||["⭐",MODES[m]];
-b.push(["<div style='font-size:56px'>"+c[0]+"</div>"+c[1],function(){lastSel=i+1;start(m);},0,[at[i][0],at[i][1],220,140],"#a5dcae"]);
-});
-b.push(["👥 換玩家",players,0,[402,588,220,68],"#fff"],["⚙ 大人",parent,0,[880,14,130,56],"#fff"]);
-show("<div style='font-size:36px;font-weight:bold;padding-top:14px'>"+cur.av+" "+esc(cur.name)+"　⭐ "+D.stars+"</div><p>方向鍵走路，Enter 進去</p>",b);
-walker=document.createElement("div");walker.innerHTML=cur.av;
-walker.style.cssText="position:absolute;width:70px;font-size:56px;line-height:1;pointer-events:none;-webkit-transition:all .3s;transition:all .3s";
-menu.appendChild(walker);sel=Math.min(lastSel,nav.length-1);mark();
+show("",[]);
+var info={finger:["✋","手指村",150,200],chord:["🤝","雙手橋",150,360],letter:["🔤","字母森林",150,520],word:["🏃","跑酷城",874,200],speed:["⚡","閃電山",874,360],free:["🎈","氣球樂園",874,520],mix:["🌀","混合港",512,520]};
+var list=[{icon:"🏠",name:"我的家",x:512,y:300,go:island}];
+ORDER.forEach(function(m){var c=info[m];if(c)list.push({icon:c[0],name:c[1],x:c[2],y:c[3],go:function(){start(m);}});});
+list.push({icon:"👥",name:"換玩家",x:512,y:150,go:players});
+window.LTR_MAP.open({box:menu,items:D.items,places:list,avatar:cur.av,title:cur.av+" "+esc(cur.name)+"　⭐ "+D.stars,adult:parent,say:function(t){say(t,"zh-TW");}});
 }
 function island(){
 lastSel=0;
@@ -251,8 +248,8 @@ function gift(m){
 var three=[],g;
 while(three.length<3){g=GIFTS[Math.floor(Math.random()*GIFTS.length)];if(three.indexOf(g)<0)three.push(g);}
 show("<h1>🎉 過關了！</h1><p>選一個禮物放到你的島上</p>",three.map(function(x){return ["<span style='font-size:80px'>"+x+"</span>",function(){
-D.items.push(x);save();sfx([523,784,1047],0.12);
-show("<h1>"+x+" 放好了！</h1>"+land(D.items.slice(-30),48),[["🗺 回地圖",home],["🔁 再玩一次",function(){start(m);}]]);
+var up=window.LTR_MAP.add(D.items,x);save();sfx([523,784,1047],0.12);
+show("<h1>"+x+" 放好了！</h1><p>"+up+"</p>"+land(D.items.slice(-30),48),[["🗺 回地圖",home],["🔁 再玩一次",function(){start(m);}]]);
 }];}));
 }
 function levelList(){
