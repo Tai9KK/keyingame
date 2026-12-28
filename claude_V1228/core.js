@@ -12,11 +12,43 @@ var WORDS=[["cat","🐱","貓"],["dog","🐶","狗"],["sun","☀️","太陽"],[
 var MODES={},REG={},ORDER=[];
 window.LTR={register:function(m){if(!REG[m.id])ORDER.push(m.id);REG[m.id]=m;MODES[m.id]=m.name;}};
 var memory=null;
-var D={stars:0,letters:{},chordOk:0,chordTry:0,words:{},rt:0,rtn:0,runs:[],done:{},best:0,
-set:{speed:2,range:"all",word:"short",timed:0,chord:2,sound:1,cs:1}};
-try{var raw=window.localStorage.getItem("ltr1");if(raw){var o=JSON.parse(raw),p;for(p in o){D[p]=o[p];}}}catch(e){memory="x";}
-function save(){try{window.localStorage.setItem("ltr1",JSON.stringify(D));}catch(e){memory="x";}}
-
+function fresh(){return {stars:0,letters:{},chordOk:0,chordTry:0,words:{},rt:0,rtn:0,runs:[],done:{},best:0,
+set:{speed:2,range:"all",word:"short",timed:0,chord:2,sound:1,cs:1}};}
+function read(k){try{var r=window.localStorage.getItem(k);return r?JSON.parse(r):null;}catch(e){memory="x";return null;}}
+function write(k,v){try{window.localStorage.setItem(k,JSON.stringify(v));}catch(e){memory="x";}}
+function dataKey(id){return id===1?"ltr1":"ltr1_"+id;}
+var P=read("ltr_players")||[],cur=null,cache={},D=fresh();
+var AV=["🐰","🐱","🐶","🐼","🦊","🐸","🐯","🐵","🦁","🐨","🐷","🐤"];
+function use(pl){
+var o,k;cur=pl;
+if(!cache[pl.id]){cache[pl.id]=fresh();o=read(dataKey(pl.id));for(k in o){cache[pl.id][k]=o[k];}}
+D=cache[pl.id];
+}
+function save(){if(cur)write(dataKey(cur.id),D);}
+function esc(t){return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+function players(){
+S.mode=null;S.on=false;pb.style.display="none";
+var b=P.map(function(pl){return [pl.av+" "+esc(pl.name),function(){use(pl);home();}];});
+if(P.length<4)b.push(["＋ 新玩家",function(){pickAvatar(null);},1]);
+show("<h1>誰要玩呢？</h1><p>按數字選角色</p>",b);
+}
+function pickAvatar(pl){
+show("<h1>選一個可愛頭貼</h1><p>按數字，或用方向鍵加 Enter</p>",AV.map(function(a){return [a,function(){pickName(pl,a);},1];}));
+}
+function pickName(pl,av){
+show("<h1>"+av+"</h1><p>打上暱稱（可不填），再按 Enter</p><input id='nm' type='text' maxlength='8' autocomplete='off' autocorrect='off' style='font-size:32px;width:320px;text-align:center'><br>",[["好了",function(){
+var name=$("nm").value.replace(/^\s+|\s+$/g,""),id=1;
+if(!pl){while(P.some(function(x){return x.id===id;}))id++;pl={id:id};P.push(pl);pl.name="玩家"+id;}
+if(name)pl.name=name;
+pl.av=av;write("ltr_players",P);use(pl);focusKey();home();
+}]]);
+try{var el=$("nm");el.value=pl?pl.name:"";el.focus();}catch(e){}
+}
+function removeAsk(){
+show("<h1>確定刪除 "+esc(cur.name)+"？</h1><p>星星和紀錄都會清掉，無法復原。</p>",[["取消",parent],["確定刪除",function(){
+try{window.localStorage.removeItem(dataKey(cur.id));}catch(e){}
+delete cache[cur.id];P.splice(P.indexOf(cur),1);write("ltr_players",P);cur=null;D=fresh();players();},1]]);
+}
 var S={mode:null,on:false,i:0,total:10,t:null,x:1100,jy:0,vy:0,scroll:0,msg:"",msgT:0,streak:0,got:0,start:0,born:0,elapsed:0,err:0};
 var held={},gotUp=false,last=0;
 
@@ -121,6 +153,7 @@ D.chordTry++;D.chordOk++;success();held={};
 }
 function keyName(e){
 var n=e.keyCode||e.which;
+if(e.target&&e.target.id==="nm"){if(n===13){e.preventDefault();if(nav[0])nav[0].onclick();}return;}
 if(n>=65&&n<=90)return String.fromCharCode(n+32);
 if(n===186||n===59)return ";";
 return "";
@@ -140,6 +173,7 @@ var c=keyName(e);
 if(c){e.preventDefault();seen=Date.now();down(c);}
 },false);
 document.addEventListener("keypress",function(e){
+if(e.target&&e.target.id==="nm")return;
 var c=String.fromCharCode(e.charCode||e.which).toLowerCase();
 if(Date.now()-seen>50&&/^[a-z;:]$/.test(c)){down(c===":"?";":c);}
 },false);
@@ -165,17 +199,17 @@ if(n>=37&&n<=40&&nav.length){sel=(sel+(n<39?nav.length-1:1))%nav.length;mark();r
 return false;
 }
 document.addEventListener("click",function(e){
-if(e&&e.target&&/SELECT|OPTION/.test(e.target.tagName))return;
-focusKey();
+if(e&&e.target&&/SELECT|OPTION|INPUT/.test(e.target.tagName))return;
+var nm=$("nm");if(nm){nm.focus();}else{focusKey();}
 if(!unlocked){unlocked=true;say(" ");sfx([1],0.05);}
 audio();
 },false);
 function home(){
 S.mode=null;S.on=false;pb.style.display="none";
-var hat=D.stars>=100?"👑":D.stars>=50?"🎩":D.stars>=20?"🎀":"🐰";
+var hat=D.stars>=100?"👑":D.stars>=50?"🎩":D.stars>=20?"🎀":"";
 var b=ORDER.map(function(m){return [MODES[m],function(){start(m);}];});
-b.push(["鍵盤測試",test,1],["家長專區",parent,1]);
-show("<h1>"+hat+" 小小打字王</h1><p>⭐ "+D.stars+"　最佳連續 "+D.best+"</p><p>食指放在 F 和 J，鍵盤切英文。按數字選遊戲，遊戲中按 Enter 暫停。</p>",b);
+b.push(["鍵盤測試",test,1],["換玩家",players,1],["家長專區",parent,1]);
+show("<h1>"+cur.av+" 小小打字王</h1><p>"+esc(cur.name)+" "+hat+"　⭐ "+D.stars+"　最佳連續 "+D.best+"</p><p>食指放在 F 和 J，鍵盤切英文。按數字選遊戲，遊戲中按 Enter 暫停。</p>",b);
 }
 function pause(){
 if(!S.mode||!S.on)return;
@@ -192,7 +226,7 @@ function opt(k,label,list){
 return "<p>"+label+" <select id='o_"+k+"'>"+list.map(function(x){return "<option value='"+x[0]+"'"+(String(D.set[k])===String(x[0])?" selected":"")+">"+x[1]+"</option>";}).join("")+"</select></p>";
 }
 function parent(){
-var h="<h1>家長專區</h1>",k,r,learn=[],rows="",fs={},f;
+var h="<h1>家長專區："+esc(cur.name)+"</h1>",k,r,learn=[],rows="",fs={},f;
 h+=opt("speed","跑步速度",[[1,"慢"],[2,"中"],[3,"快"]]);
 h+=opt("range","字母範圍",[["home","基準列"],["am","A 到 M"],["all","A 到 Z"],["abc","依序 A 到 J"]]);
 h+=opt("cs","大小寫配對",[[1,"開"],[0,"關"]]);
@@ -212,7 +246,7 @@ for(f in fs)h+="<tr><td>"+f+"</td><td>"+Math.round(100*fs[f][0]/fs[f][1])+"%</td
 h+="</table><table><tr><th>最近遊戲</th><th>秒</th><th>星星</th></tr>"+D.runs.map(function(x){return "<tr><td>"+x[0]+"</td><td>"+x[1]+"</td><td>"+x[2]+"</td></tr>";}).join("")+"</table><p>完成次數："+(Object.keys(D.done).map(function(m){return MODES[m]+" "+D.done[m];}).join("、")||"尚無")+"</p>";
 if(memory)h+="<p>此瀏覽器無法儲存，關閉頁面後紀錄會消失。</p>";
 show(h,[["儲存並返回",function(){
-["speed","range","cs","word","timed","chord","sound"].forEach(function(n){var v=$("o_"+n).value;D.set[n]=isNaN(Number(v))?v:Number(v);});save();home();}]]);
+["speed","range","cs","word","timed","chord","sound"].forEach(function(n){var v=$("o_"+n).value;D.set[n]=isNaN(Number(v))?v:Number(v);});save();home();}],["改暱稱／頭貼",function(){pickAvatar(cur);},1],["刪除這位玩家",removeAsk,1]]);
 }
 
 function circle(x,y,r,c){g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill();}
@@ -227,10 +261,9 @@ box(0,372,1024,58,"#e9b872");box(0,372,1024,10,"#5fbf5f");
 for(i=0;i<12;i++){x=((i*100-S.scroll)%1200+1200)%1200-80;box(x,405,35,7,"#c99455");}
 var y=332-S.jy,leg=S.jy?0:run*14;
 circle(160+leg,y+36,13,"#f4f4f4");circle(200-leg,y+36,13,"#f4f4f4");
-circle(175,y,36,"#fff");circle(192,y-38,28,"#fff");
-box(174,y-102,13,50,"#fff");box(198,y-102,13,50,"#fff");box(178,y-95,5,35,"#ff8fab");box(202,y-95,5,35,"#ff8fab");
-circle(202,y-42,5,"#17324d");circle(215,y-30,5,"#ff8fab");box(150,y-12,55,10,"#ff5964");
-if(D.stars>=20)text(D.stars>=100?"👑":D.stars>=50?"🎩":"🎀",192,y-68,34);
+circle(175,y,36,"#fff");box(150,y-12,55,10,"#ff5964");
+text(cur?cur.av:"🐰",192,y-42,72);
+if(D.stars>=20)text(D.stars>=100?"👑":D.stars>=50?"🎩":"🎀",192,y-90,34);
 if(t){
 box(S.x-28,315,56,58,"#8d6e63");box(S.x-36,307,72,16,"#a1887f");
 var want=t.keys[t.n]||t.keys[0];
@@ -281,5 +314,5 @@ wrap.style.webkitTransform=tr+" "+full;wrap.style.transform=tr+" "+full;
 window.addEventListener("resize",fit,false);
 window.addEventListener("orientationchange",function(){setTimeout(fit,300);},false);
 cv.onclick=focusKey;
-window.addEventListener("load",function(){fit();home();loop();},false);
+window.addEventListener("load",function(){fit();players();loop();},false);
 })();
