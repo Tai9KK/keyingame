@@ -187,12 +187,12 @@ menu.innerHTML=html;menu.style.display="block";menu.scrollTop=0;nav=[];sel=0;
 btns.forEach(function(b){
 var el=document.createElement("button");el.innerHTML=b[0];if(b[2])el.className="w";
 el.onclick=b[1];menu.appendChild(el);
-if(b[1]!==parent){nav.push(el);el.innerHTML=nav.length+". "+b[0];}
+if(b[1]!==parent){nav.push(el);el.innerHTML=(nav.length%10)+". "+b[0];}
 });
 mark();
 }
 function menuKey(n){
-var d=n>=97?n-97:n-49;
+var d=n===48||n===96?9:n>=97?n-97:n-49;
 if(d>=0&&d<nav.length){nav[d].onclick();return true;}
 if(n===13||n===32){if(nav[sel])nav[sel].onclick();return true;}
 if(n>=37&&n<=40&&nav.length){sel=(sel+(n<39?nav.length-1:1))%nav.length;mark();return true;}
