@@ -1,0 +1,243 @@
+(function(){
+"use strict";
+function $(i){return document.getElementById(i);}
+var cv=$("c"),g=cv.getContext("2d"),menu=$("menu"),inp=$("k"),wrap=$("wrap"),pb=$("pause");
+var FING={a:"左手小指",s:"左手無名指",d:"左手中指",f:"左手食指",j:"右手食指",k:"右手中指",l:"右手無名指",";":"右手小指"};
+var COL={"左手小指":"#ff8fab","左手無名指":"#ffb347","左手中指":"#ffe45e","左手食指":"#8ce99a","右手食指":"#66d9e8","右手中指":"#91a7ff","右手無名指":"#d0a2f7","右手小指":"#ff8fab"};
+var ROWS=["qwertyuiop","asdfghjkl;","zxcvbnm"];
+var ZONE=["qaz","wsx","edc","rfvtgb","yhnujm","ik","ol","p;"];
+var NAMES=["左手小指","左手無名指","左手中指","左手食指","右手食指","右手中指","右手無名指","右手小指"];
+function fingerOf(c){for(var i=0;i<8;i++){if(ZONE[i].indexOf(c)>=0)return NAMES[i];}return "";}
+var WORDS=[["cat","🐱","貓"],["dog","🐶","狗"],["sun","☀️","太陽"],["car","🚗","汽車"],["egg","🥚","蛋"],["apple","🍎","蘋果"],["book","📖","書"],["fish","🐟","魚"]];
+var MODES={},REG={},ORDER=[];
+window.LTR={register:function(m){if(!REG[m.id])ORDER.push(m.id);REG[m.id]=m;MODES[m.id]=m.name;}};
+var memory=null;
+var D={stars:0,letters:{},chordOk:0,chordTry:0,words:{},rt:0,rtn:0,runs:[],done:{},best:0,
+set:{speed:2,range:"all",word:"short",timed:0,chord:2,sound:1,cs:1}};
+try{var raw=window.localStorage.getItem("ltr1");if(raw){var o=JSON.parse(raw),p;for(p in o){D[p]=o[p];}}}catch(e){memory="x";}
+function save(){try{window.localStorage.setItem("ltr1",JSON.stringify(D));}catch(e){memory="x";}}
+
+var S={mode:null,on:false,i:0,total:10,t:null,x:1100,jy:0,vy:0,scroll:0,msg:"",msgT:0,streak:0,got:0,start:0,born:0,elapsed:0,err:0};
+var held={},gotUp=false,last=0;
+
+function say(w){
+if(!D.set.sound)return;
+try{if(window.speechSynthesis&&window.SpeechSynthesisUtterance){
+window.speechSynthesis.cancel();var u=new window.SpeechSynthesisUtterance(w);u.lang="en-US";u.rate=0.7;window.speechSynthesis.speak(u);}}catch(e){}
+}
+function rnd(a){return a[Math.floor(Math.random()*a.length)];}
+function pool(){
+var r=D.set.range;
+if(r==="home")return "asdfjkl".split("");
+if(r==="am")return "abcdefghijklm".split("");
+return "abcdefghijklmnopqrstuvwxyz".split("");
+}
+function nextTarget(){
+var t=REG[S.mode].next(S.i,{set:D.set,pool:pool,rnd:rnd,say:say});
+t.n=0;S.t=t;S.x=1100;S.born=Date.now();S.err=0;
+S.limit=!!t.timed;
+}
+function start(m){
+S.mode=m;S.on=true;S.i=0;S.got=0;S.streak=0;S.elapsed=0;S.jy=0;S.vy=0;S.total=(m&&REG[m].total)||10;
+held={};menu.style.display="none";pb.style.display=m?"block":"none";focusKey();
+if(m&&REG[m].free){S.t=null;S.msg="按任何字母，小兔就會跳！";S.msgT=99999;}else{S.t=null;S.msgT=0;if(m)nextTarget();}
+}
+function focusKey(){try{inp.value="";inp.focus();}catch(e){}}
+function jump(){if(S.jy===0)S.vy=17;}
+function cheer(s){S.msg=s;S.msgT=70;}
+function record(c,ok){var r=D.letters[c]||(D.letters[c]=[0,0]);r[1]++;if(ok)r[0]++;}
+function success(){
+var t=S.t;
+D.rt+=Date.now()-S.born;D.rtn++;
+if(t.word)D.words[t.word[0]]=1;
+S.streak++;if(S.streak>D.best)D.best=S.streak;
+S.got++;D.stars++;jump();S.t=null;S.i++;
+cheer(rnd(["好棒！","太厲害了！","跳得好！","你做到了！"]));
+save();
+setTimeout(nextWhenReady,900);
+}
+function nextWhenReady(){
+if(S.t||!S.mode||REG[S.mode].free)return;
+if(!S.on){setTimeout(nextWhenReady,400);return;}
+if(S.i>=S.total)finish();else nextTarget();
+}
+function logRun(){
+if(!S.mode)return;
+D.runs.unshift([MODES[S.mode],Math.round(S.elapsed/1000),S.got]);D.runs=D.runs.slice(0,8);save();
+}
+function finish(){
+D.done[S.mode]=(D.done[S.mode]||0)+1;logRun();
+var m=S.mode;S.mode=null;S.on=false;pb.style.display="none";
+show("<h1>🎉 過關了！</h1><p style='font-size:60px'>⭐⭐⭐</p><p>目前共有 "+D.stars+" 顆星星</p>",[["再玩一次",function(){start(m);}],["回主畫面",home]]);
+}
+function press(c){
+var t=S.t;
+if(!S.on)return;
+if(S.mode&&REG[S.mode].free){jump();D.stars++;cheer(c.toUpperCase()+" ⭐");say(c);save();return;}
+if(!t)return;
+if(t.chord){chordCheck(c);return;}
+var want=t.keys[t.n];
+if(c===want){
+record(want,true);t.n++;
+if(t.n>=t.keys.length){if(t.word)say(t.word[0]);success();}
+}else{
+record(want,false);S.streak=0;S.err++;
+cheer("再找找看 "+want.toUpperCase()+"，用"+fingerOf(want));
+}
+}
+function chordCheck(c){
+var t=S.t,i,h,min=1e15,max=0;
+if(t.keys.indexOf(c)<0){D.chordTry++;S.streak=0;cheer("看看亮起來的按鍵喔");return;}
+for(i=0;i<t.keys.length;i++){
+h=held[t.keys[i]];
+if(!h){cheer("按住不放，再按下一個！");return;}
+min=Math.min(min,h.t0);max=Math.max(max,h.t0);
+}
+if(!gotUp&&max-min>400){held={};cheer("請同時按下喔");return;}
+D.chordTry++;D.chordOk++;success();held={};
+}
+function keyName(e){
+var n=e.keyCode||e.which;
+if(n>=65&&n<=90)return String.fromCharCode(n+32);
+if(n===186||n===59)return ";";
+return "";
+}
+function down(c){
+var now=Date.now(),h=held[c];
+if(h&&now-h.t<600){h.t=now;return;}
+held[c]={t0:now,t:now};press(c);
+}
+var seen=0;
+document.addEventListener("keydown",function(e){
+if(e.metaKey||e.ctrlKey)return;
+if(e.keyCode===27){pause();return;}
+var c=keyName(e);
+if(c){e.preventDefault();seen=Date.now();down(c);}
+},false);
+document.addEventListener("keypress",function(e){
+var c=String.fromCharCode(e.charCode||e.which).toLowerCase();
+if(Date.now()-seen>50&&/^[a-z;:]$/.test(c)){down(c===":"?";":c);}
+},false);
+document.addEventListener("keyup",function(e){var c=keyName(e);if(c){gotUp=true;delete held[c];}inp.value="";},false);
+window.addEventListener("blur",function(){held={};},false);
+
+function show(html,btns){
+menu.innerHTML=html;menu.style.display="block";menu.scrollTop=0;
+btns.forEach(function(b){
+var el=document.createElement("button");el.innerHTML=b[0];if(b[2])el.className="w";
+el.onclick=b[1];menu.appendChild(el);
+});
+}
+function home(){
+S.mode=null;S.on=false;pb.style.display="none";
+var hat=D.stars>=100?"👑":D.stars>=50?"🎩":D.stars>=20?"🎀":"🐰";
+var b=ORDER.map(function(m){return [MODES[m],function(){start(m);}];});
+b.push(["鍵盤測試",test,1],["家長專區",parent,1]);
+show("<h1>"+hat+" 小小打字王</h1><p>⭐ "+D.stars+"　最佳連續 "+D.best+"</p><p>食指放在 F 和 J，大拇指休息。鍵盤請切到英文。</p>",b);
+}
+function pause(){
+if(!S.mode||!S.on)return;
+S.on=false;held={};
+show("<h1>休息一下</h1>",[["繼續玩",function(){menu.style.display="none";S.on=true;focusKey();}],["重新開始",function(){start(S.mode);}],["回主畫面",function(){logRun();home();}]]);
+}
+pb.onclick=pause;
+function test(){
+start(null);pb.style.display="block";S.on=false;
+menu.style.display="none";S.msg="同時按住幾個鍵，亮起的就是有偵測到。點右上角離開";S.msgT=99999;
+pb.innerHTML="離開";pb.onclick=function(){pb.innerHTML="暫停";pb.onclick=pause;S.msgT=0;home();};
+}
+function opt(k,label,list){
+return "<p>"+label+" <select id='o_"+k+"'>"+list.map(function(x){return "<option value='"+x[0]+"'"+(String(D.set[k])===String(x[0])?" selected":"")+">"+x[1]+"</option>";}).join("")+"</select></p>";
+}
+function parent(){
+var h="<h1>家長專區</h1>",k,r,learn=[],rows="",fs={},f;
+h+=opt("speed","跑步速度",[[1,"慢"],[2,"中"],[3,"快"]]);
+h+=opt("range","字母範圍",[["home","基準列"],["am","A 到 M"],["all","A 到 Z"],["abc","依序 A 到 J"]]);
+h+=opt("cs","大小寫配對",[[1,"開"],[0,"關"]]);
+h+=opt("word","單字難度",[["short","三個字母"],["long","包含長單字"]]);
+h+=opt("timed","字母與單字限時",[[0,"關"],[1,"開"]]);
+h+=opt("chord","最多同時按鍵",[[2,"兩鍵"],[3,"三鍵"],[4,"四鍵"]]);
+h+=opt("sound","英文發音",[[1,"開"],[0,"關"]]);
+for(k in D.letters){
+r=D.letters[k];if(r[1]>=5&&r[0]/r[1]>=0.8)learn.push(k.toUpperCase());
+rows+="<tr><td>"+k.toUpperCase()+"</td><td>"+Math.round(100*r[0]/r[1])+"%</td><td>"+r[1]+"</td></tr>";
+f=fingerOf(k);if(!fs[f])fs[f]=[0,0];fs[f][0]+=r[0];fs[f][1]+=r[1];
+}
+h+="<p>已學會："+(learn.join(" ")||"尚無")+"</p><p>已認識單字："+(Object.keys(D.words).join(", ")||"尚無")+"</p>";
+h+="<p>雙手合作成功 "+D.chordOk+" / "+D.chordTry+"　平均反應 "+(D.rtn?(D.rt/D.rtn/1000).toFixed(1):"0")+" 秒</p>";
+h+="<table><tr><th>字母</th><th>正確率</th><th>次數</th></tr>"+rows+"</table><table><tr><th>手指分區（依按鍵推算）</th><th>正確率</th></tr>";
+for(f in fs)h+="<tr><td>"+f+"</td><td>"+Math.round(100*fs[f][0]/fs[f][1])+"%</td></tr>";
+h+="</table><table><tr><th>最近遊戲</th><th>秒</th><th>星星</th></tr>"+D.runs.map(function(x){return "<tr><td>"+x[0]+"</td><td>"+x[1]+"</td><td>"+x[2]+"</td></tr>";}).join("")+"</table><p>完成次數："+(Object.keys(D.done).map(function(m){return MODES[m]+" "+D.done[m];}).join("、")||"尚無")+"</p>";
+if(memory)h+="<p>此瀏覽器無法儲存，關閉頁面後紀錄會消失。</p>";
+show(h,[["儲存並返回",function(){
+["speed","range","cs","word","timed","chord","sound"].forEach(function(n){var v=$("o_"+n).value;D.set[n]=isNaN(Number(v))?v:Number(v);});save();home();}]]);
+}
+
+function circle(x,y,r,c){g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill();}
+function box(x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h);}
+function text(s,x,y,size,c){g.fillStyle=c||"#17324d";g.font="bold "+size+"px sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText(s,x,y);}
+function draw(n){
+var i,x,t=S.t,run=Math.sin(n/70);
+box(0,0,1024,660,"#bfe8ff");circle(900,110,45,"#ffd23f");
+for(i=0;i<5;i++){x=((i*300-S.scroll*0.3)%1500+1500)%1500-200;circle(x,370,150,"#a5dcae");}
+for(i=0;i<8;i++){x=((i*170-S.scroll*0.7)%1360+1360)%1360-100;box(x-6,310,12,65,"#9a6b45");circle(x,295,35,"#4fb477");}
+box(0,372,1024,58,"#e9b872");box(0,372,1024,10,"#5fbf5f");
+for(i=0;i<12;i++){x=((i*100-S.scroll)%1200+1200)%1200-80;box(x,405,35,7,"#c99455");}
+var y=332-S.jy,leg=S.jy?0:run*14;
+circle(160+leg,y+36,13,"#f4f4f4");circle(200-leg,y+36,13,"#f4f4f4");
+circle(175,y,36,"#fff");circle(192,y-38,28,"#fff");
+box(174,y-102,13,50,"#fff");box(198,y-102,13,50,"#fff");box(178,y-95,5,35,"#ff8fab");box(202,y-95,5,35,"#ff8fab");
+circle(202,y-42,5,"#17324d");circle(215,y-30,5,"#ff8fab");box(150,y-12,55,10,"#ff5964");
+if(D.stars>=20)text(D.stars>=100?"👑":D.stars>=50?"🎩":"🎀",192,y-68,34);
+if(t){
+box(S.x-28,315,56,58,"#8d6e63");box(S.x-36,307,72,16,"#a1887f");
+var want=t.keys[t.n]||t.keys[0];
+if(t.word){
+text(t.word[1],512,85,90);text(t.word[2],512,158,28);
+for(i=0;i<t.keys.length;i++){x=512+(i-(t.keys.length-1)/2)*75;box(x-32,185,64,70,i<t.n?"#8ce99a":i===t.n?"#ffd23f":"#fff");text(t.keys[i].toUpperCase(),x,222,48);}
+}else if(t.chord){
+text("兩手一起按住",512,75,32);
+for(i=0;i<t.keys.length;i++){x=512+(i-(t.keys.length-1)/2)*120;box(x-52,115,104,104,held[t.keys[i]]?"#8ce99a":COL[FING[t.keys[i]]]);text(t.keys[i].toUpperCase(),x,170,70);}
+}else{
+circle(512,155,90,"#fff");text(t.lower?t.keys[0]:t.keys[0].toUpperCase(),512,160,120);
+if(FING[want])text(FING[want],512,275,30);
+}
+text(S.got+" / "+S.total+" ⭐",90,40,30);
+}
+if(S.msgT>0){text(S.msg,512,t?345-55:120,32,"#8a2846");S.msgT--;}
+box(0,430,1024,230,"#eef8ff");
+ROWS.forEach(function(row,r){
+for(var j=0;j<row.length;j++){
+var c=row.charAt(j),kx=170+j*70+r*25,ky=442+r*70;
+var lit=t&&(t.chord?t.keys.indexOf(c)>=0:t.keys[t.n]===c);
+box(kx,ky,62,62,held[c]?"#2f9e44":lit?COL[fingerOf(c)]:"#fff");
+g.strokeStyle=lit?"#17324d":COL[fingerOf(c)];g.lineWidth=lit?6:3;g.strokeRect(kx,ky,62,62);
+text(c.toUpperCase(),kx+31,ky+32,30);
+if(c==="f"||c==="j")box(kx+20,ky+50,22,4,"#17324d");
+}
+});
+if(t){var fn=fingerOf(t.keys[t.n]||t.keys[0]);if(!t.chord)text("👉 "+fn,90,545,22);}
+}
+function loop(){
+var now=Date.now(),dt=Math.min(50,now-(last||now)),k=dt/16.7,v;last=now;
+if(S.on&&S.mode){
+S.elapsed+=dt;v=D.set.speed*2.2*k;
+if(S.t){
+if(S.x>330){S.x-=v*(S.limit?1:2.2);S.scroll+=v*2;}
+else if(S.limit){S.x-=v;S.scroll+=v*2;if(S.x<230){S.streak=0;cheer("沒關係，再來一次！");S.x=1100;S.t.n=0;}}
+}else{S.scroll+=v*2;S.x-=v*5;}
+if(S.jy>0||S.vy>0){S.jy+=S.vy*k;S.vy-=0.9*k;if(S.jy<=0){S.jy=0;S.vy=0;}}
+}
+draw(now);window.requestAnimationFrame(loop);
+}
+function fit(){
+var s=Math.min(window.innerWidth/1024,window.innerHeight/660);
+var tr="translate(-512px,-330px)",full="scale("+s+")";
+wrap.style.webkitTransformOrigin="512px 330px";wrap.style.transformOrigin="512px 330px";
+wrap.style.webkitTransform=tr+" "+full;wrap.style.transform=tr+" "+full;
+}
+window.addEventListener("resize",fit,false);
+window.addEventListener("orientationchange",function(){setTimeout(fit,300);},false);
+cv.onclick=focusKey;
+window.addEventListener("load",function(){fit();home();loop();},false);
+})();
