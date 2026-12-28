@@ -4,6 +4,18 @@ var TH=[["#bfe8ff","#8fd18a","#c9b79c",["🌳","🌷","🍄","🏠"]],["#aee6ff"
 function sc(z){return 1/(1+3*z);}
 function py(z){return 200+200*sc(z);}
 function half(z){return 30+338*sc(z);}
+function bigHands(v,key){
+var zone=["qaz","wsx","edc","rfvtgb","yhnujm","ik","ol","p;"],h,j,i,x,len,on,col;
+for(h=0;h<2;h++){
+for(j=0;j<4;j++){
+i=h*4+j;on=zone[i].indexOf(key)>=0;len=(h?[50,62,55,35]:[35,55,62,50])[j];
+x=(h?560:330)+j*34;col=on?"#ff5964":"#ffd9b8";
+v.box(x,165-len,30,len,col);v.circle(x+15,165-len,15,col);
+if(on){v.circle(x+15,165-len-42,26+Math.sin(Date.now()/150)*3,"#ffd23f");v.text(key.toUpperCase(),x+15,165-len-40,36);}
+}
+v.box(h?560:330,160,132,35,"#ffd9b8");v.box(h?532:462,166,28,24,"#ffd9b8");
+}
+}
 window.LTR_ROAD=function(g,v){
 var i,k,z,s,y,x,L=0,n=0,side,jump,dir,cw,h,c,f,T,r,hw,wall=false,word=null;
 if(v.t&&v.t!==now){
@@ -65,13 +77,19 @@ v.circle(x,180,i===n?26+Math.sin(tick/8)*3:22,i<n?"#8ce99a":i===n?"#ffd23f":"#ff
 v.text(word[0].charAt(i).toUpperCase(),x,182,28);
 }
 }else if(now&&now.chord)v.text("🤝",512,105,90);
+else if(now&&v.id==="finger")bigHands(v,now.keys[0]);
+else if(now&&v.id==="letter"){
+c=now.keys[0];
+v.box(330,55,240,130,"#fff");v.text(c.toUpperCase()+" "+c,450,122,90,"#e8467c");
+if(now.pic){v.box(590,55,160,130,"#fff");v.text(now.pic[0],670,110,80);v.text(now.pic[1],670,168,24);}
+}
 if(v.free){for(i=0;i<5;i++)v.text("⭐",232+i*140,120+Math.sin(tick/20+i)*20,50);}
 else{
-for(i=0;i<v.total;i++)v.text(i<v.got?"⭐":"☆",512+(i-(v.total-1)/2)*56,30,42,"#e8a400");
+for(i=0;i<v.total;i++)v.text(i<v.got?"⭐":"☆",512+(i-(v.total-1)/2)*Math.min(56,760/v.total),30,Math.min(42,720/v.total),"#e8a400");
 for(i=fly.length-1;i>=0;i--){
 f=fly[i]+=0.035;
 if(f>=1){fly.splice(i,1);continue;}
-x=512+(Math.min(v.got,v.total-1)-(v.total-1)/2)*56;
+x=512+(Math.min(v.got,v.total-1)-(v.total-1)/2)*Math.min(56,760/v.total);
 v.text("⭐",512+px+(x-512-px)*f,290+(30-290)*f,46);
 }
 }

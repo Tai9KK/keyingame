@@ -13,7 +13,7 @@ var MODES={},REG={},ORDER=[];
 window.LTR={register:function(m){if(!REG[m.id])ORDER.push(m.id);REG[m.id]=m;MODES[m.id]=m.name;}};
 var memory=null;
 function fresh(){return {stars:0,letters:{},chordOk:0,chordTry:0,words:{},rt:0,rtn:0,runs:[],done:{},best:0,
-set:{speed:2,range:"all",word:"short",timed:0,chord:2,sound:1,cs:1}};}
+set:{walls:1,len:10,speed:2,range:"all",word:"short",timed:0,chord:2,sound:1,cs:1}};}
 function read(k){try{var r=window.localStorage.getItem(k);return r?JSON.parse(r):null;}catch(e){memory="x";return null;}}
 function write(k,v){try{window.localStorage.setItem(k,JSON.stringify(v));}catch(e){memory="x";}}
 function dataKey(id){return id===1?"ltr1":"ltr1_"+id;}
@@ -23,6 +23,7 @@ function use(pl){
 var o,k;cur=pl;
 if(!cache[pl.id]){cache[pl.id]=fresh();o=read(dataKey(pl.id));for(k in o){cache[pl.id][k]=o[k];}}
 D=cache[pl.id];
+o=fresh().set;for(k in o){if(D.set[k]===undefined)D.set[k]=o[k];}
 }
 function save(){if(cur)write(dataKey(cur.id),D);}
 function esc(t){return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
@@ -90,7 +91,7 @@ t.n=0;S.t=t;S.x=1100;S.born=Date.now();S.err=0;
 S.limit=!!t.timed;
 }
 function start(m){
-S.mode=m;S.on=true;S.i=0;S.got=0;S.streak=0;S.elapsed=0;S.jy=0;S.vy=0;S.total=(m&&REG[m].total)||10;
+S.mode=m;S.on=true;S.i=0;S.got=0;S.streak=0;S.elapsed=0;S.jy=0;S.vy=0;S.total=D.set.len||10;
 held={};lockUntil=0;menu.style.display="none";pb.style.display=m?"block":"none";focusKey();
 if(m&&REG[m].free){S.t=null;S.msg="👉 按按看！";S.msgT=99999;}else{S.t=null;S.msgT=0;if(m)nextTarget();}
 }
@@ -231,7 +232,8 @@ h+=opt("reach","手指定位範圍",[[0,"基準列（自動分級）"],[1,"加�
 h+=opt("speed","跑步速度",[[1,"慢"],[2,"中"],[3,"快"]]);
 h+=opt("range","字母範圍",[["home","基準列"],["am","A 到 M"],["all","A 到 Z"],["abc","依序 A 到 J"]]);
 h+=opt("cs","大小寫配對",[[1,"開"],[0,"關"]]);
-h+=opt("word","單字難度",[["short","三到四個字母"],["long","最多六個字母"]]);
+h+=opt("len","每次幾題",[[6,"6 題"],[10,"10 題"],[15,"15 題"],[20,"20 題"]]);
+h+=opt("walls","長單字牆",[[0,"只出短單字"],[1,"偶爾出現"],[2,"多一點"]]);
 h+=opt("timed","字母與單字限時",[[0,"關"],[1,"開"]]);
 h+=opt("chord","最多同時按鍵",[[2,"兩鍵"],[3,"三鍵"],[4,"四鍵"]]);
 h+=opt("sound","英文發音",[[1,"開"],[0,"關"]]);
@@ -247,7 +249,7 @@ for(f in fs)h+="<tr><td>"+f+"</td><td>"+Math.round(100*fs[f][0]/fs[f][1])+"%</td
 h+="</table><table><tr><th>最近遊戲</th><th>秒</th><th>星星</th></tr>"+D.runs.map(function(x){return "<tr><td>"+x[0]+"</td><td>"+x[1]+"</td><td>"+x[2]+"</td></tr>";}).join("")+"</table><p>完成次數："+(Object.keys(D.done).filter(function(m){return MODES[m];}).map(function(m){return MODES[m]+" "+D.done[m];}).join("、")||"尚無")+"</p>";
 if(memory)h+="<p>此瀏覽器無法儲存，關閉頁面後紀錄會消失。</p>";
 show(h,[["儲存並返回",function(){
-["reach","speed","range","cs","word","timed","chord","sound"].forEach(function(n){var v=$("o_"+n).value;D.set[n]=isNaN(Number(v))?v:Number(v);});save();home();}],["改暱稱／頭貼",function(){pickAvatar(cur);},1],["刪除這位玩家",removeAsk,1]]);
+["reach","speed","range","cs","walls","len","timed","chord","sound"].forEach(function(n){var v=$("o_"+n).value;D.set[n]=isNaN(Number(v))?v:Number(v);});save();home();}],["改暱稱／頭貼",function(){pickAvatar(cur);},1],["刪除這位玩家",removeAsk,1]]);
 }
 
 function circle(x,y,r,c){g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill();}
@@ -256,7 +258,7 @@ function text(s,x,y,size,c){g.fillStyle=c||"#17324d";g.font="bold "+size+"px san
 function draw(n){
 var i,x,t=S.t,run=Math.sin(n/70);
 var M=S.mode&&REG[S.mode];
-if(M){box(0,0,1024,660,"#bfe8ff");window.LTR_ROAD(g,{t:t,x:S.x,jy:S.jy,free:!!M.free,held:held,got:S.got,total:S.total,av:cur?cur.av:"🐰",box:box,circle:circle,text:text});}else{
+if(M){box(0,0,1024,660,"#bfe8ff");window.LTR_ROAD(g,{id:S.mode,t:t,x:S.x,jy:S.jy,free:!!M.free,held:held,got:S.got,total:S.total,av:cur?cur.av:"🐰",box:box,circle:circle,text:text});}else{
 box(0,0,1024,660,"#bfe8ff");circle(900,110,45,"#ffd23f");
 for(i=0;i<5;i++){x=((i*300-S.scroll*0.3)%1500+1500)%1500-200;circle(x,370,150,"#a5dcae");}
 for(i=0;i<8;i++){x=((i*170-S.scroll*0.7)%1360+1360)%1360-100;box(x-6,310,12,65,"#9a6b45");circle(x,295,35,"#4fb477");}
