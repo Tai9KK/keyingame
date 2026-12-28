@@ -110,7 +110,9 @@ held[c]={t0:now,t:now};press(c);
 var seen=0;
 document.addEventListener("keydown",function(e){
 if(e.metaKey||e.ctrlKey)return;
-if(e.keyCode===27){pause();return;}
+var n=e.keyCode||e.which;
+if(menu.style.display!=="none"){if(menuKey(n))e.preventDefault();return;}
+if(n===27||n===13){e.preventDefault();if(pb.style.display!=="none")pb.onclick();return;}
 var c=keyName(e);
 if(c){e.preventDefault();seen=Date.now();down(c);}
 },false);
@@ -121,19 +123,35 @@ if(Date.now()-seen>50&&/^[a-z;:]$/.test(c)){down(c===":"?";":c);}
 document.addEventListener("keyup",function(e){var c=keyName(e);if(c){gotUp=true;delete held[c];}inp.value="";},false);
 window.addEventListener("blur",function(){held={};},false);
 
+var nav=[],sel=0,unlocked=false;
+function mark(){nav.forEach(function(el,i){el.style.outline=i===sel?"6px solid #e8467c":"none";});}
 function show(html,btns){
-menu.innerHTML=html;menu.style.display="block";menu.scrollTop=0;
+menu.innerHTML=html;menu.style.display="block";menu.scrollTop=0;nav=[];sel=0;
 btns.forEach(function(b){
 var el=document.createElement("button");el.innerHTML=b[0];if(b[2])el.className="w";
 el.onclick=b[1];menu.appendChild(el);
+if(b[1]!==parent){nav.push(el);el.innerHTML=nav.length+". "+b[0];}
 });
+mark();
 }
+function menuKey(n){
+var d=n>=97?n-97:n-49;
+if(d>=0&&d<nav.length){nav[d].onclick();return true;}
+if(n===13||n===32){if(nav[sel])nav[sel].onclick();return true;}
+if(n>=37&&n<=40&&nav.length){sel=(sel+(n<39?nav.length-1:1))%nav.length;mark();return true;}
+return false;
+}
+document.addEventListener("click",function(e){
+if(e&&e.target&&/SELECT|OPTION/.test(e.target.tagName))return;
+focusKey();
+if(!unlocked){unlocked=true;say(" ");}
+},false);
 function home(){
 S.mode=null;S.on=false;pb.style.display="none";
 var hat=D.stars>=100?"👑":D.stars>=50?"🎩":D.stars>=20?"🎀":"🐰";
 var b=ORDER.map(function(m){return [MODES[m],function(){start(m);}];});
 b.push(["鍵盤測試",test,1],["家長專區",parent,1]);
-show("<h1>"+hat+" 小小打字王</h1><p>⭐ "+D.stars+"　最佳連續 "+D.best+"</p><p>食指放在 F 和 J，大拇指休息。鍵盤請切到英文。</p>",b);
+show("<h1>"+hat+" 小小打字王</h1><p>⭐ "+D.stars+"　最佳連續 "+D.best+"</p><p>食指放在 F 和 J，鍵盤切英文。按數字選遊戲，遊戲中按 Enter 暫停。</p>",b);
 }
 function pause(){
 if(!S.mode||!S.on)return;
@@ -143,7 +161,7 @@ show("<h1>休息一下</h1>",[["繼續玩",function(){menu.style.display="none";
 pb.onclick=pause;
 function test(){
 start(null);pb.style.display="block";S.on=false;
-menu.style.display="none";S.msg="同時按住幾個鍵，亮起的就是有偵測到。點右上角離開";S.msgT=99999;
+menu.style.display="none";S.msg="同時按住幾個鍵，亮起的就是有偵測到。按 Enter 離開";S.msgT=99999;
 pb.innerHTML="離開";pb.onclick=function(){pb.innerHTML="暫停";pb.onclick=pause;S.msgT=0;home();};
 }
 function opt(k,label,list){
