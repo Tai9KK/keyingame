@@ -103,7 +103,7 @@ var t=S.t;
 D.rt+=Date.now()-S.born;D.rtn++;
 if(t.word)D.words[t.word[0]]=1;
 sfx([523,659,784],0.1);S.streak++;if(S.streak>D.best)D.best=S.streak;
-S.got++;D.stars++;jump();S.t=null;S.i++;
+S.got++;D.stars+=1+(t.bonus||0);jump();S.t=null;S.i++;
 cheer(rnd(["好棒！","太厲害了！","跳得好！","你做到了！"]));
 save();
 setTimeout(nextWhenReady,900);
@@ -132,7 +132,7 @@ var want=t.keys[t.n],now=Date.now();
 if(now<lockUntil){lockUntil=Math.max(lockUntil,now+600);return;}
 if(c===want){
 record(want,true);t.n++;
-if(t.n>=t.keys.length){if(t.word)say(t.word[0]);success();}
+if(t.n>=t.keys.length){if(t.word)say(t.word[0]);success();}else if(t.word){sfx([392,784],0.08);}
 }else{
 record(want,false);S.streak=0;S.err++;
 lockUntil=now+1200;sfx([220,185],0.15);
@@ -254,6 +254,8 @@ function box(x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h);}
 function text(s,x,y,size,c){g.fillStyle=c||"#17324d";g.font="bold "+size+"px sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText(s,x,y);}
 function draw(n){
 var i,x,t=S.t,run=Math.sin(n/70);
+var M=S.mode&&REG[S.mode];
+if(M&&M.draw){box(0,0,1024,660,"#bfe8ff");M.draw(g,{t:t,got:S.got,total:S.total,av:cur?cur.av:"🐰",box:box,circle:circle,text:text});}else{
 box(0,0,1024,660,"#bfe8ff");circle(900,110,45,"#ffd23f");
 for(i=0;i<5;i++){x=((i*300-S.scroll*0.3)%1500+1500)%1500-200;circle(x,370,150,"#a5dcae");}
 for(i=0;i<8;i++){x=((i*170-S.scroll*0.7)%1360+1360)%1360-100;box(x-6,310,12,65,"#9a6b45");circle(x,295,35,"#4fb477");}
@@ -279,7 +281,8 @@ if(FING[want])text(FING[want],512,275,30);
 }
 text(S.got+" / "+S.total+" ⭐",90,40,30);
 }
-if(S.msgT>0){text(S.msg,512,t?345-55:120,32,"#8a2846");S.msgT--;}
+}
+if(S.msgT>0){text(S.msg,512,M&&M.draw?35:t?290:120,32,"#8a2846");S.msgT--;}
 box(0,430,1024,230,"#eef8ff");
 ROWS.forEach(function(row,r){
 for(var j=0;j<row.length;j++){
