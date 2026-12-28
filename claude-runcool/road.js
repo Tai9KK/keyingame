@@ -77,11 +77,15 @@ v.circle(x,180,i===n?26+Math.sin(tick/8)*3:22,i<n?"#8ce99a":i===n?"#ffd23f":"#ff
 v.text(word[0].charAt(i).toUpperCase(),x,182,28);
 }
 }else if(now&&now.chord)v.text("🤝",512,105,90);
-else if(now&&v.id==="finger")bigHands(v,now.keys[0]);
-else if(now&&v.id==="letter"){
+else if(now&&(now.kind||v.id)==="finger")bigHands(v,now.keys[0]);
+else if(now&&(now.kind||v.id)==="letter"){
 c=now.keys[0];
 v.box(330,55,240,130,"#fff");v.text(c.toUpperCase()+" "+c,450,122,90,"#e8467c");
 if(now.pic){v.box(590,55,160,130,"#fff");v.text(now.pic[0],670,110,80);v.text(now.pic[1],670,168,24);}
+}
+if(now&&now.kind){
+v.circle(170,110,52+Math.sin(tick/8)*4,"#fff");
+v.text({finger:"✋",letter:"🔤",word:"🏃",chord:"🤝"}[now.kind],170,113,60);
 }
 if(v.free){for(i=0;i<5;i++)v.text("⭐",232+i*140,120+Math.sin(tick/20+i)*20,50);}
 else{

@@ -10,9 +10,9 @@ var NAMES=["左手小指","左手無名指","左手中指","左手食指","右�
 function fingerOf(c){for(var i=0;i<8;i++){if(ZONE[i].indexOf(c)>=0)return NAMES[i];}return "";}
 var WORDS=[["cat","🐱","貓"],["dog","🐶","狗"],["sun","☀️","太陽"],["car","🚗","汽車"],["egg","🥚","蛋"],["apple","🍎","蘋果"],["book","📖","書"],["fish","🐟","魚"]];
 var MODES={},REG={},ORDER=[];
-window.LTR={register:function(m){if(!REG[m.id])ORDER.push(m.id);REG[m.id]=m;MODES[m.id]=m.name;}};
+window.LTR={get:function(id){return REG[id];},register:function(m){if(!REG[m.id])ORDER.push(m.id);REG[m.id]=m;MODES[m.id]=m.name;}};
 var memory=null;
-function fresh(){return {stars:0,letters:{},chordOk:0,chordTry:0,words:{},rt:0,rtn:0,runs:[],done:{},best:0,
+function fresh(){return {stars:0,items:[],letters:{},chordOk:0,chordTry:0,words:{},rt:0,rtn:0,runs:[],done:{},best:0,
 set:{level:1,time:60,walls:0,len:10,speed:1,range:"home",word:"short",timed:0,chord:2,sound:1,cs:0}};}
 function read(k){try{var r=window.localStorage.getItem(k);return r?JSON.parse(r):null;}catch(e){memory="x";return null;}}
 function write(k,v){try{window.localStorage.setItem(k,JSON.stringify(v));}catch(e){memory="x";}}
@@ -126,7 +126,8 @@ D.runs.unshift([MODES[S.mode],Math.round(S.elapsed/1000),S.got]);D.runs=D.runs.s
 function finish(){
 D.done[S.mode]=(D.done[S.mode]||0)+1;logRun();
 sfx([523,659,784,1047,784,1047],0.13);var m=S.mode;S.mode=null;S.on=false;pb.style.display="none";
-show("<h1>🎉 過關了！</h1><p style='font-size:60px'>⭐⭐⭐</p><p>目前共有 "+D.stars+" 顆星星</p>",[["再玩一次",function(){start(m);}],["回主畫面",home]]);
+if(m!=="free"&&S.got>0){gift(m);return;}
+show("<h1>🎈 玩好了！</h1>",[["🗺 回地圖",home],["🔁 再玩一次",function(){start(m);}]]);
 }
 function press(c){
 var t=S.t;
@@ -187,12 +188,27 @@ document.addEventListener("keyup",function(e){var c=keyName(e);if(c){gotUp=true;
 window.addEventListener("blur",function(){held={};},false);
 
 var nav=[],sel=0,unlocked=false;
-function mark(){nav.forEach(function(el,i){el.style.outline=i===sel?"6px solid #e8467c":"none";});}
+var walker=null,lastSel=1;
+function mark(){
+nav.forEach(function(el,i){el.style.outline=i===sel?"6px solid #e8467c":"none";});
+var p=nav[sel]&&nav[sel].pos;
+if(walker&&p){walker.style.left=(p[0]+p[2]/2-35)+"px";walker.style.top=(p[1]-48)+"px";}
+}
+function step(n){
+var a=nav[sel].pos,best=-1,bs=1e9;
+nav.forEach(function(el,i){
+var b=el.pos,dx=b[0]+b[2]/2-a[0]-a[2]/2,dy=b[1]+b[3]/2-a[1]-a[3]/2;
+var main=n===37?-dx:n===39?dx:n===38?-dy:dy,side=(n===37||n===39)?Math.abs(dy):Math.abs(dx),sc=main+side*2;
+if(i!==sel&&main>30&&sc<bs){bs=sc;best=i;}
+});
+if(best>=0){sel=best;mark();}
+}
 function show(html,btns){
-menu.innerHTML=html;menu.style.display="block";menu.scrollTop=0;nav=[];sel=0;
+menu.innerHTML=html;menu.style.display="block";menu.scrollTop=0;nav=[];sel=0;walker=null;
 btns.forEach(function(b){
 var el=document.createElement("button");el.innerHTML=b[0];if(b[2])el.className="w";
 el.onclick=b[1];menu.appendChild(el);
+if(b[3]){el.pos=b[3];el.style.cssText="position:absolute;margin:0;padding:4px;min-width:0;overflow:hidden;font-size:28px;border-radius:40px;background:"+b[4]+";left:"+b[3][0]+"px;top:"+b[3][1]+"px;width:"+b[3][2]+"px;height:"+b[3][3]+"px";}
 if(b[1]!==parent){nav.push(el);el.innerHTML=(nav.length%10)+". "+b[0];}
 });
 mark();
@@ -201,7 +217,7 @@ function menuKey(n){
 var d=n===48||n===96?9:n>=97?n-97:n-49;
 if(d>=0&&d<nav.length){nav[d].onclick();return true;}
 if(n===13||n===32){if(nav[sel])nav[sel].onclick();return true;}
-if(n>=37&&n<=40&&nav.length){sel=(sel+(n<39?nav.length-1:1))%nav.length;mark();return true;}
+if(n>=37&&n<=40&&nav.length){if(nav[sel].pos){step(n);return true;}sel=(sel+(n<39?nav.length-1:1))%nav.length;mark();return true;}
 return false;
 }
 document.addEventListener("click",function(e){
@@ -210,12 +226,39 @@ var nm=$("nm");if(nm){nm.focus();}else{focusKey();}
 if(!unlocked){unlocked=true;say(" ");sfx([1],0.05);}
 audio();
 },false);
+var GIFTS=["🏠","🏡","⛺","🏰","🌳","🌴","🌲","🌷","🌻","🌹","🍄","🐶","🐱","🐰","🐤","🦋","🐢","⛲","🎡","🎠","🚀","🎈","🌈","⛵"];
+function land(list,size){return "<div style='font-size:"+size+"px;line-height:1.3'>"+(list.join(" ")||"🌱")+"</div>";}
 function home(){
 S.mode=null;S.on=false;pb.style.display="none";
-var hat=D.stars>=100?"👑":D.stars>=50?"🎩":D.stars>=20?"🎀":"";
+var icon={finger:["✋","手指"],chord:["🤝","雙手"],letter:["🔤","字母"],word:["🏃","單字"],speed:["⚡","速度"],free:["🎈","自由"],mix:["🌀","混合"]};
+var at=[[40,100],[40,280],[40,460],[764,100],[764,280],[764,460],[402,440]];
+var b=[["🏝 我的島"+land(D.items.slice(-18),30),island,0,[302,110,420,300],"#ffe9a8"]];
+ORDER.forEach(function(m,i){
+var c=icon[m]||["⭐",MODES[m]];
+b.push(["<div style='font-size:56px'>"+c[0]+"</div>"+c[1],function(){lastSel=i+1;start(m);},0,[at[i][0],at[i][1],220,140],"#a5dcae"]);
+});
+b.push(["👥 換玩家",players,0,[402,588,220,68],"#fff"],["⚙ 大人",parent,0,[880,14,130,56],"#fff"]);
+show("<div style='font-size:36px;font-weight:bold;padding-top:14px'>"+cur.av+" "+esc(cur.name)+"　⭐ "+D.stars+"</div><p>方向鍵走路，Enter 進去</p>",b);
+walker=document.createElement("div");walker.innerHTML=cur.av;
+walker.style.cssText="position:absolute;width:70px;font-size:56px;line-height:1;pointer-events:none;-webkit-transition:all .3s;transition:all .3s";
+menu.appendChild(walker);sel=Math.min(lastSel,nav.length-1);mark();
+}
+function island(){
+lastSel=0;
+show("<h1>🏝 "+esc(cur.name)+" 的島</h1><div style='margin:0 60px;min-height:300px;background:#ffe9a8;border-radius:60px;padding:30px'>"+land(D.items.slice(-60),48)+"</div>",[["🗺 回地圖",home]]);
+}
+function gift(m){
+var three=[],g;
+while(three.length<3){g=GIFTS[Math.floor(Math.random()*GIFTS.length)];if(three.indexOf(g)<0)three.push(g);}
+show("<h1>🎉 過關了！</h1><p>選一個禮物放到你的島上</p>",three.map(function(x){return ["<span style='font-size:80px'>"+x+"</span>",function(){
+D.items.push(x);save();sfx([523,784,1047],0.12);
+show("<h1>"+x+" 放好了！</h1>"+land(D.items.slice(-30),48),[["🗺 回地圖",home],["🔁 再玩一次",function(){start(m);}]]);
+}];}));
+}
+function levelList(){
 var b=ORDER.map(function(m){return [MODES[m],function(){start(m);}];});
-b.push(["鍵盤測試",test,1],["換玩家",players,1],["家長專區",parent,1]);
-show("<h1>"+cur.av+" 小小打字王</h1><p>"+esc(cur.name)+" "+hat+"　⭐ "+D.stars+"　最佳連續 "+D.best+"</p><p>食指放在 F 和 J，鍵盤切英文。按數字選遊戲，遊戲中按 Enter 暫停。</p>",b);
+b.push(["鍵盤測試",test,1],["返回",parent,1]);
+show("<h1>直接選關卡</h1>",b);
 }
 function pause(){
 if(!S.mode||!S.on)return;
@@ -245,7 +288,7 @@ h+=opt("time","每一關玩多久",[[30,"30 秒"],[60,"1 分鐘"],[120,"2 分鐘
 h+=opt("level","孩子的程度",levels)+note("剛開始：只用中間一排，慢慢來。熟悉中：字母變多。挑戰：全部字母、限時。");
 h+=opt("sound","聲音",[[1,"開"],[0,"關"]]);
 function keep(){var old=D.set.level;readOpts(["time","sound","level"]);if(D.set.level&&D.set.level!==old)preset(D.set.level);save();}
-show(h,[["儲存並返回",function(){keep();home();}],["學習紀錄",function(){keep();report();},1],["進階設定",function(){keep();advanced();},1],["改暱稱／頭貼",function(){pickAvatar(cur);},1],["刪除這位玩家",removeAsk,1]]);
+show(h,[["儲存並返回",function(){keep();home();}],["直接選關卡",function(){keep();levelList();},1],["學習紀錄",function(){keep();report();},1],["進階設定",function(){keep();advanced();},1],["改暱稱／頭貼",function(){pickAvatar(cur);},1],["刪除這位玩家",removeAsk,1]]);
 }
 function advanced(){
 var h="<h1>進階設定</h1>"+note("平常不用調整。改過之後，程度會顯示「自訂」。");
