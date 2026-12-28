@@ -104,7 +104,7 @@ D.rt+=Date.now()-S.born;D.rtn++;
 if(t.word)D.words[t.word[0]]=1;
 sfx([523,659,784],0.1);S.streak++;if(S.streak>D.best)D.best=S.streak;
 S.got++;D.stars+=1+(t.bonus||0);jump();S.t=null;S.i++;
-cheer(rnd(["好棒！","太厲害了！","跳得好！","你做到了！"]));
+cheer(rnd(["👍 好棒！","🎉 太棒了！","🌟 好厲害！","👏 做到了！"]));
 save();
 setTimeout(nextWhenReady,900);
 }
@@ -136,7 +136,7 @@ if(t.n>=t.keys.length){if(t.word)say(t.word[0]);success();}else if(t.word){sfx([
 }else{
 record(want,false);S.streak=0;S.err++;
 lockUntil=now+1200;sfx([220,185],0.15);
-cheer("停一下～找 "+want.toUpperCase()+"，用"+fingerOf(want));
+cheer("✋ 找 "+want.toUpperCase());
 say("用"+fingerOf(want),"zh-TW");
 }
 }
@@ -282,7 +282,7 @@ if(FING[want])text(FING[want],512,275,30);
 text(S.got+" / "+S.total+" ⭐",90,40,30);
 }
 }
-if(S.msgT>0){text(S.msg,512,M&&M.draw?35:t?290:120,32,"#8a2846");S.msgT--;}
+if(S.msgT>0){text(S.msg,M&&M.draw?870:512,M&&M.draw?150:t?290:120,32,"#8a2846");S.msgT--;}
 box(0,430,1024,230,"#eef8ff");
 ROWS.forEach(function(row,r){
 for(var j=0;j<row.length;j++){
@@ -294,7 +294,21 @@ text(c.toUpperCase(),kx+31,ky+32,30);
 if(c==="f"||c==="j")box(kx+20,ky+50,22,4,"#17324d");
 }
 });
-if(t){var fn=fingerOf(t.keys[t.n]||t.keys[0]);if(!t.chord)text("👉 "+fn,90,545,22);}
+hands(t);
+}
+function hands(t){
+var h,j,i,x,len,on,up,lit=[];
+if(t)(t.chord?t.keys:[t.keys[t.n]||t.keys[0]]).forEach(function(c){lit.push(NAMES.indexOf(fingerOf(c)));});
+for(h=0;h<2;h++){
+x=h?905:25;
+for(j=0;j<4;j++){
+i=h*4+j;on=lit.indexOf(i)>=0;len=(h?[65,75,65,45]:[45,65,75,65])[j];
+up=on?8+Math.sin(Date.now()/150)*5:0;
+box(x+j*26,545-len-up,22,len+up,on?COL[NAMES[i]]:"#ffd9b8");
+circle(x+j*26+11,545-len-up,11,on?COL[NAMES[i]]:"#ffd9b8");
+}
+box(x,540,100,50,"#ffd9b8");box(h?x-20:x+100,548,24,30,"#ffd9b8");
+}
 }
 function loop(){
 var now=Date.now(),dt=Math.min(50,now-(last||now)),k=dt/16.7,v;last=now;
