@@ -85,14 +85,16 @@ if(now.pic){v.box(590,55,160,130,"#fff");v.text(now.pic[0],670,110,80);v.text(no
 }
 if(v.free){for(i=0;i<5;i++)v.text("⭐",232+i*140,120+Math.sin(tick/20+i)*20,50);}
 else{
-for(i=0;i<v.total;i++)v.text(i<v.got?"⭐":"☆",512+(i-(v.total-1)/2)*Math.min(56,760/v.total),30,Math.min(42,720/v.total),"#e8a400");
 for(i=fly.length-1;i>=0;i--){
 f=fly[i]+=0.035;
 if(f>=1){fly.splice(i,1);continue;}
-x=512+(Math.min(v.got,v.total-1)-(v.total-1)/2)*Math.min(56,760/v.total);
+x=850;
 v.text("⭐",512+px+(x-512-px)*f,290+(30-290)*f,46);
 }
 }
+v.box(262,12,500,16,"#fff");v.box(262,12,500*v.frac,16,"#ffb100");
+v.text("🏁",784,20,30);v.text(v.av,262+500*v.frac,22,30);
+if(!v.free)v.text("⭐ "+v.got,860,24,30);
 v.text("🎒",55,50,60);
 for(i=0;i<bag.length;i++)v.text(bag[i],55,115+i*42,34);
 if(word&&wall&&end>0&&end<45){

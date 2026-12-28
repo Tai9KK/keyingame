@@ -13,7 +13,7 @@ var MODES={},REG={},ORDER=[];
 window.LTR={register:function(m){if(!REG[m.id])ORDER.push(m.id);REG[m.id]=m;MODES[m.id]=m.name;}};
 var memory=null;
 function fresh(){return {stars:0,letters:{},chordOk:0,chordTry:0,words:{},rt:0,rtn:0,runs:[],done:{},best:0,
-set:{walls:1,len:10,speed:2,range:"all",word:"short",timed:0,chord:2,sound:1,cs:1}};}
+set:{level:1,time:60,walls:0,len:10,speed:1,range:"home",word:"short",timed:0,chord:2,sound:1,cs:0}};}
 function read(k){try{var r=window.localStorage.getItem(k);return r?JSON.parse(r):null;}catch(e){memory="x";return null;}}
 function write(k,v){try{window.localStorage.setItem(k,JSON.stringify(v));}catch(e){memory="x";}}
 function dataKey(id){return id===1?"ltr1":"ltr1_"+id;}
@@ -23,7 +23,12 @@ function use(pl){
 var o,k;cur=pl;
 if(!cache[pl.id]){cache[pl.id]=fresh();o=read(dataKey(pl.id));for(k in o){cache[pl.id][k]=o[k];}}
 D=cache[pl.id];
+if(o&&o.set&&o.set.level===undefined)preset(1);
 o=fresh().set;for(k in o){if(D.set[k]===undefined)D.set[k]=o[k];}
+}
+function preset(n){
+var P3=[{speed:1,range:"home",cs:0,walls:0,timed:0,chord:2,reach:0},{speed:2,range:"am",cs:1,walls:1,timed:0,chord:2,reach:1},{speed:3,range:"all",cs:1,walls:2,timed:1,chord:3,reach:4}][n-1],k;
+for(k in P3){D.set[k]=P3[k];}D.set.level=n;
 }
 function save(){if(cur)write(dataKey(cur.id),D);}
 function esc(t){return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
@@ -91,7 +96,7 @@ t.n=0;S.t=t;S.x=1100;S.born=Date.now();S.err=0;
 S.limit=!!t.timed;
 }
 function start(m){
-S.mode=m;S.on=true;S.i=0;S.got=0;S.streak=0;S.elapsed=0;S.jy=0;S.vy=0;S.total=D.set.len||10;
+S.mode=m;S.on=true;S.i=0;S.got=0;S.streak=0;S.elapsed=0;S.jy=0;S.vy=0;S.total=9999;
 held={};lockUntil=0;menu.style.display="none";pb.style.display=m?"block":"none";focusKey();
 if(m&&REG[m].free){S.t=null;S.msg="👉 按按看！";S.msgT=99999;}else{S.t=null;S.msgT=0;if(m)nextTarget();}
 }
@@ -112,7 +117,7 @@ setTimeout(nextWhenReady,900);
 function nextWhenReady(){
 if(S.t||!S.mode||REG[S.mode].free)return;
 if(!S.on){setTimeout(nextWhenReady,400);return;}
-if(S.i>=S.total)finish();else nextTarget();
+if(S.elapsed>=D.set.time*1000)finish();else nextTarget();
 }
 function logRun(){
 if(!S.mode)return;
@@ -226,30 +231,44 @@ pb.innerHTML="離開";pb.onclick=function(){pb.innerHTML="暫停";pb.onclick=pau
 function opt(k,label,list){
 return "<p>"+label+" <select id='o_"+k+"'>"+list.map(function(x){return "<option value='"+x[0]+"'"+(String(D.set[k])===String(x[0])?" selected":"")+">"+x[1]+"</option>";}).join("")+"</select></p>";
 }
-function parent(){
-var h="<h1>家長專區："+esc(cur.name)+"</h1>",k,r,learn=[],rows="",fs={},f;
-h+=opt("reach","手指定位範圍",[[0,"基準列（自動分級）"],[1,"加上 E I"],[2,"再加 R U T Y"],[3,"再加 Q W O P"],[4,"全部字母"]]);
-h+=opt("speed","跑步速度",[[1,"慢"],[2,"中"],[3,"快"]]);
-h+=opt("range","字母範圍",[["home","基準列"],["am","A 到 M"],["all","A 到 Z"],["abc","依序 A 到 J"]]);
-h+=opt("cs","大小寫配對",[[1,"開"],[0,"關"]]);
-h+=opt("len","每次幾題",[[6,"6 題"],[10,"10 題"],[15,"15 題"],[20,"20 題"]]);
-h+=opt("walls","長單字牆",[[0,"只出短單字"],[1,"偶爾出現"],[2,"多一點"]]);
-h+=opt("timed","字母與單字限時",[[0,"關"],[1,"開"]]);
-h+=opt("chord","最多同時按鍵",[[2,"兩鍵"],[3,"三鍵"],[4,"四鍵"]]);
-h+=opt("sound","英文發音",[[1,"開"],[0,"關"]]);
-for(k in D.letters){
-r=D.letters[k];if(r[1]>=5&&r[0]/r[1]>=0.8)learn.push(k.toUpperCase());
-rows+="<tr><td>"+k.toUpperCase()+"</td><td>"+Math.round(100*r[0]/r[1])+"%</td><td>"+r[1]+"</td></tr>";
-f=fingerOf(k);if(!fs[f])fs[f]=[0,0];fs[f][0]+=r[0];fs[f][1]+=r[1];
+function note(t){return "<p style='font-size:17px;margin:0 0 10px;color:#456'>"+t+"</p>";}
+function readOpts(names){
+var changed=false;
+names.forEach(function(n){var el=$("o_"+n),v;if(!el)return;v=el.value;v=isNaN(Number(v))?v:Number(v);if(D.set[n]!==v){D.set[n]=v;changed=true;}});
+return changed;
 }
-h+="<p>已學會："+(learn.join(" ")||"尚無")+"</p><p>已認識單字："+(Object.keys(D.words).join(", ")||"尚無")+"</p>";
-h+="<p>雙手合作成功 "+D.chordOk+" / "+D.chordTry+"　平均反應 "+(D.rtn?(D.rt/D.rtn/1000).toFixed(1):"0")+" 秒</p>";
-h+="<table><tr><th>字母</th><th>正確率</th><th>次數</th></tr>"+rows+"</table><table><tr><th>手指分區（依按鍵推算）</th><th>正確率</th></tr>";
-for(f in fs)h+="<tr><td>"+f+"</td><td>"+Math.round(100*fs[f][0]/fs[f][1])+"%</td></tr>";
-h+="</table><table><tr><th>最近遊戲</th><th>秒</th><th>星星</th></tr>"+D.runs.map(function(x){return "<tr><td>"+x[0]+"</td><td>"+x[1]+"</td><td>"+x[2]+"</td></tr>";}).join("")+"</table><p>完成次數："+(Object.keys(D.done).filter(function(m){return MODES[m];}).map(function(m){return MODES[m]+" "+D.done[m];}).join("、")||"尚無")+"</p>";
+function parent(){
+var levels=[[1,"剛開始"],[2,"熟悉中"],[3,"挑戰"]];
+if(!D.set.level)levels.push([0,"自訂"]);
+var h="<h1>家長專區："+esc(cur.name)+"</h1>";
+h+=opt("time","每一關玩多久",[[30,"30 秒"],[60,"1 分鐘"],[120,"2 分鐘"],[180,"3 分鐘"]])+note("時間到了，打完眼前這一題就過關。");
+h+=opt("level","孩子的程度",levels)+note("剛開始：只用中間一排，慢慢來。熟悉中：字母變多。挑戰：全部字母、限時。");
+h+=opt("sound","聲音",[[1,"開"],[0,"關"]]);
+function keep(){var old=D.set.level;readOpts(["time","sound","level"]);if(D.set.level&&D.set.level!==old)preset(D.set.level);save();}
+show(h,[["儲存並返回",function(){keep();home();}],["學習紀錄",function(){keep();report();},1],["進階設定",function(){keep();advanced();},1],["改暱稱／頭貼",function(){pickAvatar(cur);},1],["刪除這位玩家",removeAsk,1]]);
+}
+function advanced(){
+var h="<h1>進階設定</h1>"+note("平常不用調整。改過之後，程度會顯示「自訂」。");
+h+=opt("speed","跑步速度",[[1,"慢"],[2,"中"],[3,"快"]]);
+h+=opt("reach","手指練習的按鍵",[[0,"中間一排（自動增加）"],[1,"加上 E I"],[2,"再加 R U T Y"],[3,"再加 Q W O P"],[4,"全部字母"]]);
+h+=opt("range","字母關出哪些字母",[["home","中間一排"],["am","A 到 M"],["all","A 到 Z"],["abc","照順序 A 到 J"]]);
+h+=opt("cs","出現小寫字母",[[1,"開"],[0,"關"]]);
+h+=opt("walls","長單字（5 個字母以上）",[[0,"不出現"],[1,"偶爾"],[2,"常常"]]);
+h+=opt("timed","字母和單字要限時",[[0,"關"],[1,"開"]]);
+h+=opt("chord","雙手合作最多同時按",[[2,"兩鍵"],[3,"三鍵"],[4,"四鍵"]]);
+show(h,[["儲存",function(){if(readOpts(["speed","reach","range","cs","walls","timed","chord"]))D.set.level=0;save();parent();}]]);
+}
+function report(){
+var k,r,good=[],more=[],fresh1=[],h="<h1>"+esc(cur.name)+" 的學習紀錄</h1>";
+for(k in D.letters){
+r=D.letters[k];
+(r[1]<5?fresh1:r[0]/r[1]>=0.8?good:more).push(k.toUpperCase());
+}
+h+="<p>😀 已經熟悉："+(good.join(" ")||"還沒有")+"</p><p>💪 還要多練："+(more.join(" ")||"目前沒有")+"</p><p>🌱 剛接觸："+(fresh1.join(" ")||"沒有")+"</p>";
+h+="<p>📖 打過的單字："+Object.keys(D.words).length+" 個　⭐ "+D.stars+"</p>";
+h+="<table><tr><th>最近玩的</th><th>秒</th><th>完成題數</th></tr>"+D.runs.map(function(x){return "<tr><td>"+x[0]+"</td><td>"+x[1]+"</td><td>"+x[2]+"</td></tr>";}).join("")+"</table>";
 if(memory)h+="<p>此瀏覽器無法儲存，關閉頁面後紀錄會消失。</p>";
-show(h,[["儲存並返回",function(){
-["reach","speed","range","cs","walls","len","timed","chord","sound"].forEach(function(n){var v=$("o_"+n).value;D.set[n]=isNaN(Number(v))?v:Number(v);});save();home();}],["改暱稱／頭貼",function(){pickAvatar(cur);},1],["刪除這位玩家",removeAsk,1]]);
+show(h,[["返回",parent]]);
 }
 
 function circle(x,y,r,c){g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill();}
@@ -258,7 +277,7 @@ function text(s,x,y,size,c){g.fillStyle=c||"#17324d";g.font="bold "+size+"px san
 function draw(n){
 var i,x,t=S.t,run=Math.sin(n/70);
 var M=S.mode&&REG[S.mode];
-if(M){box(0,0,1024,660,"#bfe8ff");window.LTR_ROAD(g,{id:S.mode,t:t,x:S.x,jy:S.jy,free:!!M.free,held:held,got:S.got,total:S.total,av:cur?cur.av:"🐰",box:box,circle:circle,text:text});}else{
+if(M){box(0,0,1024,660,"#bfe8ff");window.LTR_ROAD(g,{frac:Math.min(1,S.elapsed/(D.set.time*1000)),id:S.mode,t:t,x:S.x,jy:S.jy,free:!!M.free,held:held,got:S.got,total:S.total,av:cur?cur.av:"🐰",box:box,circle:circle,text:text});}else{
 box(0,0,1024,660,"#bfe8ff");circle(900,110,45,"#ffd23f");
 for(i=0;i<5;i++){x=((i*300-S.scroll*0.3)%1500+1500)%1500-200;circle(x,370,150,"#a5dcae");}
 for(i=0;i<8;i++){x=((i*170-S.scroll*0.7)%1360+1360)%1360-100;box(x-6,310,12,65,"#9a6b45");circle(x,295,35,"#4fb477");}
@@ -316,7 +335,8 @@ box(x,540,100,50,"#ffd9b8");box(h?x-20:x+100,548,24,30,"#ffd9b8");
 function loop(){
 var now=Date.now(),dt=Math.min(50,now-(last||now)),k=dt/16.7,v;last=now;
 if(S.on&&S.mode){
-S.elapsed+=dt;v=D.set.speed*2.2*k;
+S.elapsed+=dt;
+if(REG[S.mode].free&&S.elapsed>=D.set.time*1000){finish();}v=D.set.speed*2.2*k;
 if(S.t){
 if(S.x>330){S.x-=v*(S.limit?1:2.2);S.scroll+=v*2;}
 else if(S.limit){S.x-=v;S.scroll+=v*2;if(S.x<230){S.streak=0;cheer("沒關係，再來一次！");S.x=1100;S.t.n=0;}}
