@@ -20,12 +20,32 @@ function save(){try{window.localStorage.setItem("ltr1",JSON.stringify(D));}catch
 var S={mode:null,on:false,i:0,total:10,t:null,x:1100,jy:0,vy:0,scroll:0,msg:"",msgT:0,streak:0,got:0,start:0,born:0,elapsed:0,err:0};
 var held={},gotUp=false,last=0;
 
-function say(w){
+function say(w,lang){
 if(!D.set.sound)return;
 try{if(window.speechSynthesis&&window.SpeechSynthesisUtterance){
-window.speechSynthesis.cancel();var u=new window.SpeechSynthesisUtterance(w);u.lang="en-US";u.rate=0.7;window.speechSynthesis.speak(u);}}catch(e){}
+window.speechSynthesis.cancel();var u=new window.SpeechSynthesisUtterance(w);u.lang=lang||"en-US";u.rate=lang?0.9:0.7;window.speechSynthesis.speak(u);}}catch(e){}
 }
-function rnd(a){return a[Math.floor(Math.random()*a.length)];}
+var lastPick="",lockUntil=0,ac=null;
+function rnd(a){
+var i,r,w=[],sum=0,x,list=a.length>1?a.filter(function(v){return v!==lastPick;}):a;
+for(i=0;i<list.length;i++){r=D.letters[list[i]];x=r&&r[1]?1+3*(1-r[0]/r[1]):1;w.push(x);sum+=x;}
+x=Math.random()*sum;
+for(i=0;i<list.length-1;i++){x-=w[i];if(x<=0)break;}
+lastPick=list[i];return list[i];
+}
+function audio(){
+try{var C=window.AudioContext||window.webkitAudioContext;if(!C)return null;
+if(!ac)ac=new C();if(ac.state==="suspended"&&ac.resume)ac.resume();}catch(e){}
+return ac;
+}
+function sfx(notes,step){
+if(!D.set.sound||!audio())return;
+try{notes.forEach(function(f,i){
+var o=ac.createOscillator(),v=ac.createGain(),t=ac.currentTime+i*step;
+o.type="triangle";o.frequency.value=f;
+v.gain.setValueAtTime(0.25,t);v.gain.exponentialRampToValueAtTime(0.01,t+step*1.5);
+o.connect(v);v.connect(ac.destination);o.start(t);o.stop(t+step*1.6);});}catch(e){}
+}
 function pool(){
 var r=D.set.range;
 if(r==="home")return "asdfjkl".split("");
@@ -33,24 +53,24 @@ if(r==="am")return "abcdefghijklm".split("");
 return "abcdefghijklmnopqrstuvwxyz".split("");
 }
 function nextTarget(){
-var t=REG[S.mode].next(S.i,{set:D.set,pool:pool,rnd:rnd,say:say});
+var t=REG[S.mode].next(S.i,{set:D.set,pool:pool,rnd:rnd,say:say,letters:D.letters});
 t.n=0;S.t=t;S.x=1100;S.born=Date.now();S.err=0;
 S.limit=!!t.timed;
 }
 function start(m){
 S.mode=m;S.on=true;S.i=0;S.got=0;S.streak=0;S.elapsed=0;S.jy=0;S.vy=0;S.total=(m&&REG[m].total)||10;
-held={};menu.style.display="none";pb.style.display=m?"block":"none";focusKey();
+held={};lockUntil=0;menu.style.display="none";pb.style.display=m?"block":"none";focusKey();
 if(m&&REG[m].free){S.t=null;S.msg="按任何字母，小兔就會跳！";S.msgT=99999;}else{S.t=null;S.msgT=0;if(m)nextTarget();}
 }
 function focusKey(){try{inp.value="";inp.focus();}catch(e){}}
-function jump(){if(S.jy===0)S.vy=17;}
+function jump(){if(S.jy===0){S.vy=17;sfx([392,784],0.08);}}
 function cheer(s){S.msg=s;S.msgT=70;}
 function record(c,ok){var r=D.letters[c]||(D.letters[c]=[0,0]);r[1]++;if(ok)r[0]++;}
 function success(){
 var t=S.t;
 D.rt+=Date.now()-S.born;D.rtn++;
 if(t.word)D.words[t.word[0]]=1;
-S.streak++;if(S.streak>D.best)D.best=S.streak;
+sfx([523,659,784],0.1);S.streak++;if(S.streak>D.best)D.best=S.streak;
 S.got++;D.stars++;jump();S.t=null;S.i++;
 cheer(rnd(["好棒！","太厲害了！","跳得好！","你做到了！"]));
 save();
@@ -67,7 +87,7 @@ D.runs.unshift([MODES[S.mode],Math.round(S.elapsed/1000),S.got]);D.runs=D.runs.s
 }
 function finish(){
 D.done[S.mode]=(D.done[S.mode]||0)+1;logRun();
-var m=S.mode;S.mode=null;S.on=false;pb.style.display="none";
+sfx([523,659,784,1047,784,1047],0.13);var m=S.mode;S.mode=null;S.on=false;pb.style.display="none";
 show("<h1>🎉 過關了！</h1><p style='font-size:60px'>⭐⭐⭐</p><p>目前共有 "+D.stars+" 顆星星</p>",[["再玩一次",function(){start(m);}],["回主畫面",home]]);
 }
 function press(c){
@@ -76,13 +96,16 @@ if(!S.on)return;
 if(S.mode&&REG[S.mode].free){jump();D.stars++;cheer(c.toUpperCase()+" ⭐");say(c);save();return;}
 if(!t)return;
 if(t.chord){chordCheck(c);return;}
-var want=t.keys[t.n];
+var want=t.keys[t.n],now=Date.now();
+if(now<lockUntil){lockUntil=Math.max(lockUntil,now+600);return;}
 if(c===want){
 record(want,true);t.n++;
 if(t.n>=t.keys.length){if(t.word)say(t.word[0]);success();}
 }else{
 record(want,false);S.streak=0;S.err++;
-cheer("再找找看 "+want.toUpperCase()+"，用"+fingerOf(want));
+lockUntil=now+1200;sfx([220,185],0.15);
+cheer("停一下～找 "+want.toUpperCase()+"，用"+fingerOf(want));
+say("用"+fingerOf(want),"zh-TW");
 }
 }
 function chordCheck(c){
@@ -144,7 +167,8 @@ return false;
 document.addEventListener("click",function(e){
 if(e&&e.target&&/SELECT|OPTION/.test(e.target.tagName))return;
 focusKey();
-if(!unlocked){unlocked=true;say(" ");}
+if(!unlocked){unlocked=true;say(" ");sfx([1],0.05);}
+audio();
 },false);
 function home(){
 S.mode=null;S.on=false;pb.style.display="none";
