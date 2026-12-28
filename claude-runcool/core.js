@@ -227,6 +227,7 @@ return "<p>"+label+" <select id='o_"+k+"'>"+list.map(function(x){return "<option
 }
 function parent(){
 var h="<h1>家長專區："+esc(cur.name)+"</h1>",k,r,learn=[],rows="",fs={},f;
+h+=opt("reach","手指定位範圍",[[0,"基準列（自動分級）"],[1,"加上 E I"],[2,"再加 R U T Y"],[3,"再加 Q W O P"],[4,"全部字母"]]);
 h+=opt("speed","跑步速度",[[1,"慢"],[2,"中"],[3,"快"]]);
 h+=opt("range","字母範圍",[["home","基準列"],["am","A 到 M"],["all","A 到 Z"],["abc","依序 A 到 J"]]);
 h+=opt("cs","大小寫配對",[[1,"開"],[0,"關"]]);
@@ -246,7 +247,7 @@ for(f in fs)h+="<tr><td>"+f+"</td><td>"+Math.round(100*fs[f][0]/fs[f][1])+"%</td
 h+="</table><table><tr><th>最近遊戲</th><th>秒</th><th>星星</th></tr>"+D.runs.map(function(x){return "<tr><td>"+x[0]+"</td><td>"+x[1]+"</td><td>"+x[2]+"</td></tr>";}).join("")+"</table><p>完成次數："+(Object.keys(D.done).filter(function(m){return MODES[m];}).map(function(m){return MODES[m]+" "+D.done[m];}).join("、")||"尚無")+"</p>";
 if(memory)h+="<p>此瀏覽器無法儲存，關閉頁面後紀錄會消失。</p>";
 show(h,[["儲存並返回",function(){
-["speed","range","cs","word","timed","chord","sound"].forEach(function(n){var v=$("o_"+n).value;D.set[n]=isNaN(Number(v))?v:Number(v);});save();home();}],["改暱稱／頭貼",function(){pickAvatar(cur);},1],["刪除這位玩家",removeAsk,1]]);
+["reach","speed","range","cs","word","timed","chord","sound"].forEach(function(n){var v=$("o_"+n).value;D.set[n]=isNaN(Number(v))?v:Number(v);});save();home();}],["改暱稱／頭貼",function(){pickAvatar(cur);},1],["刪除這位玩家",removeAsk,1]]);
 }
 
 function circle(x,y,r,c){g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill();}
