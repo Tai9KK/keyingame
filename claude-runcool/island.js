@@ -37,6 +37,7 @@ var D=c.D,all=lands(D),k=spot(D),land=all[k],btns=[];
 land.forEach(function(v,i){
 if(!v)btns.push(["<span style='opacity:.35;font-size:64px'>"+gift+"</span>",function(){drop(c,k,i,gift,again);},1,xy(i),"#fff6a8",true]);
 });
+c.say("按左右鍵選位置，再按確定");
 c.show("<h1 style='font-size:44px'>"+gift+" 放哪裡？ ⬅️ ➡️</h1>",btns);
 draw(c,land,true).forEach(function(d,i){if(d&&!land[i])d.style.display="none";});
 }
@@ -49,7 +50,7 @@ if(n<3)break;
 for(i=0,n=0;i<N&&n<2;i++){if(i!==at&&land[i]===t){land[i]="";n++;}}
 t=UP[t];land[at]=t;made="✨ 合成 "+t;
 }
-c.save();c.sfx([523,784,1047,1568],0.12);
+c.save();c.sfx([523,784,1047,1568],0.12);c.say(made?"哇，合成了":"放好了");
 c.show("<h1 style='font-size:44px'>"+(made||"🎉 砰！")+"</h1>",[side("🗺",c.home,0),side("🔁",again,1)]);
 cells=draw(c,land);el=cells[at];
 el.style.webkitTransition=el.style.transition="all .35s";

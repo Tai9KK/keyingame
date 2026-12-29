@@ -93,6 +93,11 @@ return "abcdefghijklmnopqrstuvwxyz".split("");
 function nextTarget(){
 var t=REG[S.mode].next(S.i,{set:D.set,pool:pool,rnd:rnd,say:say,letters:D.letters});
 t.n=0;S.t=t;S.x=1100;S.born=Date.now();S.err=0;
+S.intro=0;
+if(t.word){
+S.intro=S.born+2600;S.born=S.intro;
+setTimeout(function(){if(S.t===t&&S.on&&S.mode)say(t.word[0]);},1400);
+}
 S.limit=!!t.timed;
 }
 function start(m){
@@ -137,6 +142,7 @@ if(S.mode&&REG[S.mode].free){jump();D.stars++;cheer(c.toUpperCase()+" ⭐");say(
 if(!t)return;
 if(t.chord){chordCheck(c);return;}
 var want=t.keys[t.n],now=Date.now();
+if(now<S.intro)return;
 if(now<lockUntil){lockUntil=Math.max(lockUntil,now+600);return;}
 if(c===want){
 record(want,true);t.n++;
@@ -231,8 +237,13 @@ audio();
 },false);
 var GIFTS=["🌱","🏠","🐣","🌷","🐛","🐶","🐱","🐰","⛲","🎡","🎠","🚀","🎈","🌈"];
 function land(list,size){return "<div style='font-size:"+size+"px;line-height:1.3'>"+(list.join(" ")||"🌱")+"</div>";}
+var played=0;
 function home(){
 S.mode=null;S.on=false;pb.style.display="none";
+if(played>=900000){
+played=0;say("玩好久了，讓眼睛休息一下吧","zh-TW");
+show("<div style='font-size:150px;margin-top:60px'>"+cur.av+"🥱💤</div><h1>休息一下吧</h1>",[["😊 好",home]]);return;
+}
 show("",[]);
 var info={finger:["✋","手指村",150,200],chord:["🤝","雙手橋",150,360],letter:["🔤","字母森林",150,520],word:["🏃","跑酷城",874,200],speed:["⚡","閃電山",874,360],free:["🎈","氣球樂園",874,520],mix:["🌀","混合港",512,520]};
 var list=[{icon:"🏠",name:"我的家",x:512,y:300,go:island}];
@@ -240,7 +251,7 @@ ORDER.forEach(function(m){var c=info[m];if(c)list.push({icon:c[0],name:c[1],x:c[
 list.push({icon:"👥",name:"換玩家",x:512,y:150,go:players});
 window.LTR_MAP.open({box:menu,items:window.LTR_ISLAND.all(D),places:list,avatar:cur.av,title:cur.av+" "+esc(cur.name)+"　⭐ "+D.stars,adult:parent,say:function(t){say(t,"zh-TW");}});
 }
-function ctx(){return {show:show,menu:menu,D:D,save:save,sfx:sfx,home:home,name:esc(cur.name)};}
+function ctx(){return {say:function(t){say(t,"zh-TW");},show:show,menu:menu,D:D,save:save,sfx:sfx,home:home,name:esc(cur.name)};}
 function island(){lastSel=0;window.LTR_ISLAND.view(ctx());}
 var UNLOCK=[[50,"🐼"],[150,"🐘"],[300,"🏯"],[500,"🐳"],[700,"🚁"],[1000,"🦄"]];
 function gift(m){
@@ -250,6 +261,7 @@ while(three.length<3){g=rnd(pool);if(three.indexOf(g)<0)three.push(g);}
 if(fresh1.length){D.seen=open.length;save();sfx([523,659,784,1047,1319,1568],0.14);say("新朋友來了","zh-TW");}
 var head=fresh1.length?"<h1>🎊 解鎖 "+fresh1.join(" ")+" 🎊</h1>":"<h1>🎉 過關了！</h1>";
 head+="<p>選一個禮物　"+(next?"⭐ "+D.stars+" / "+next[0]+" → ❓":"⭐ "+D.stars)+"</p>";
+if(!fresh1.length)say("過關了，選一個禮物","zh-TW");
 show(head,three.map(function(x){
 var h=window.LTR_ISLAND.hint(D,x);
 return ["<span style='font-size:80px'>"+x+"</span><br><span style='font-size:22px'>"+(h||"&nbsp;")+"</span>",function(){window.LTR_ISLAND.place(ctx(),x,function(){start(m);});}];
@@ -347,6 +359,11 @@ if(FING[want])text(FING[want],512,275,30);
 text(S.got+" / "+S.total+" ⭐",90,40,30);
 }
 }
+if(S.mode&&S.t&&S.t.word&&Date.now()<S.intro){
+var w=S.t.word;
+circle(512,215,190,"#fff");text(w[1],512,170,180);
+text(w[0].toUpperCase(),512,305,64,"#e8467c");text(w[2],512,362,32);text("👂",745,215,70);
+}
 if(S.msgT>0){text(S.msg,M?870:512,M?150:t?290:120,32,"#8a2846");S.msgT--;}
 box(0,430,1024,230,"#eef8ff");
 ROWS.forEach(function(row,r){
@@ -378,10 +395,11 @@ box(x,540,100,50,"#ffd9b8");box(h?x-20:x+100,548,24,30,"#ffd9b8");
 function loop(){
 var now=Date.now(),dt=Math.min(50,now-(last||now)),k=dt/16.7,v;last=now;
 if(S.on&&S.mode){
-S.elapsed+=dt;
+S.elapsed+=dt;played+=dt;
 if(REG[S.mode].free&&S.elapsed>=D.set.time*1000){finish();}v=D.set.speed*2.2*k;
 if(S.t){
-if(S.x>330){S.x-=v*(S.limit?1:2.2);S.scroll+=v*2;}
+if(Date.now()<S.intro){}
+else if(S.x>330){S.x-=v*(S.limit?1:2.2);S.scroll+=v*2;}
 else if(S.limit){S.x-=v;S.scroll+=v*2;if(S.x<230){S.streak=0;cheer("沒關係，再來一次！");S.x=1100;S.t.n=0;}}
 }else{S.scroll+=v*2;S.x-=v*5;}
 if(S.jy>0||S.vy>0){S.jy+=S.vy*k;S.vy-=0.9*k;if(S.jy<=0){S.jy=0;S.vy=0;}}
