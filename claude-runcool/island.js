@@ -19,8 +19,16 @@ d.style.cssText="position:absolute;left:"+p[0]+"px;top:"+p[1]+"px;width:"+p[2]+"
 d.innerHTML=html;c.menu.appendChild(d);return d;
 }
 function side(label,fn,n){return [label,fn,1,[896,200+n*140,118,110],"#ffd23f",true];}
+function count(land,g){return land.filter(function(v){return v===g;}).length;}
+function bar(land,g){var n=count(land,g);return n?g+(n>1?g:"⬜")+"⬜→"+UP[g]:"";}
+function hint(D,g){
+var all=lands(D),land=all[spot(D)],n=UP[g]?count(land,g):0;
+if(!UP[g])return "";
+return n>=2?"✨→"+UP[g]:(n?g+g:g+"⬜")+"⬜→"+UP[g];
+}
 function draw(c,land,skipEmpty){
-var i,out=[];
+var i,out=[],h=Object.keys(UP).map(function(g){return bar(land,g);}).filter(function(t){return t;}).slice(0,6);
+if(h.length){var d=document.createElement("div");d.style.cssText="position:absolute;left:4px;top:140px;width:142px;font-size:24px;line-height:2;text-align:center";d.innerHTML=h.join("<br>");c.menu.appendChild(d);}
 for(i=0;i<N;i++){if(!(skipEmpty&&!land[i]))out[i]=cell(c,i,land[i],land[i]?"#ffe9a8":"#cdeeb0");}
 return out;
 }
@@ -62,5 +70,5 @@ if(all.length>1)btns.push(side("⛵",function(){view(c,(k+1)%all.length);},1));
 c.show("<h1 style='font-size:44px'>🏝 "+c.name+(all.length>1?" "+(k+1)+"/"+all.length:"")+"</h1>",btns);
 draw(c,all[k]);
 }
-window.LTR_ISLAND={place:place,view:view,all:function(D){return [].concat.apply([],lands(D)).filter(function(v){return v;});}};
+window.LTR_ISLAND={hint:hint,place:place,view:view,all:function(D){return [].concat.apply([],lands(D)).filter(function(v){return v;});}};
 })();

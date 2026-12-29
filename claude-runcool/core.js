@@ -242,12 +242,18 @@ window.LTR_MAP.open({box:menu,items:window.LTR_ISLAND.all(D),places:list,avatar:
 }
 function ctx(){return {show:show,menu:menu,D:D,save:save,sfx:sfx,home:home,name:esc(cur.name)};}
 function island(){lastSel=0;window.LTR_ISLAND.view(ctx());}
+var UNLOCK=[[50,"🐼"],[150,"🐘"],[300,"🏯"],[500,"🐳"],[700,"🚁"],[1000,"🦄"]];
 function gift(m){
-var three=[],g;
-while(three.length<3){g=GIFTS[Math.floor(Math.random()*GIFTS.length)];if(three.indexOf(g)<0)three.push(g);}
-show("<h1>🎉 過關了！</h1><p>選一個禮物放到你的島上</p>",three.map(function(x){return ["<span style='font-size:80px'>"+x+"</span>",function(){
-window.LTR_ISLAND.place(ctx(),x,function(){start(m);});
-}];}));
+var open=UNLOCK.filter(function(u){return D.stars>=u[0];}).map(function(u){return u[1];});
+var fresh1=open.slice(D.seen||0),pool=GIFTS.concat(open),three=fresh1.slice(-2),g,next=UNLOCK[open.length];
+while(three.length<3){g=rnd(pool);if(three.indexOf(g)<0)three.push(g);}
+if(fresh1.length){D.seen=open.length;save();sfx([523,659,784,1047,1319,1568],0.14);say("新朋友來了","zh-TW");}
+var head=fresh1.length?"<h1>🎊 解鎖 "+fresh1.join(" ")+" 🎊</h1>":"<h1>🎉 過關了！</h1>";
+head+="<p>選一個禮物　"+(next?"⭐ "+D.stars+" / "+next[0]+" → ❓":"⭐ "+D.stars)+"</p>";
+show(head,three.map(function(x){
+var h=window.LTR_ISLAND.hint(D,x);
+return ["<span style='font-size:80px'>"+x+"</span><br><span style='font-size:22px'>"+(h||"&nbsp;")+"</span>",function(){window.LTR_ISLAND.place(ctx(),x,function(){start(m);});}];
+}));
 }
 function levelList(){
 var b=ORDER.map(function(m){return [MODES[m],function(){start(m);}];});
