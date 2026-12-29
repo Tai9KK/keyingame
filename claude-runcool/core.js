@@ -211,8 +211,8 @@ menu.innerHTML=html;menu.style.display="block";menu.scrollTop=0;nav=[];sel=0;wal
 btns.forEach(function(b){
 var el=document.createElement("button");el.innerHTML=b[0];if(b[2])el.className="w";
 el.onclick=b[1];menu.appendChild(el);
-if(b[3]){el.pos=b[3];el.style.cssText="position:absolute;margin:0;padding:4px;min-width:0;overflow:hidden;font-size:28px;border-radius:40px;background:"+b[4]+";left:"+b[3][0]+"px;top:"+b[3][1]+"px;width:"+b[3][2]+"px;height:"+b[3][3]+"px";}
-if(b[1]!==parent){nav.push(el);el.innerHTML=(nav.length%10)+". "+b[0];}
+if(b[3]){el.pos=b[5]?null:b[3];el.style.cssText="position:absolute;margin:0;padding:4px;min-width:0;overflow:hidden;font-size:28px;border-radius:40px;background:"+b[4]+";left:"+b[3][0]+"px;top:"+b[3][1]+"px;width:"+b[3][2]+"px;height:"+b[3][3]+"px";}
+if(b[1]!==parent){nav.push(el);if(!b[5])el.innerHTML=(nav.length%10)+". "+b[0];}
 });
 mark();
 }
@@ -238,18 +238,15 @@ var info={finger:["✋","手指村",150,200],chord:["🤝","雙手橋",150,360],
 var list=[{icon:"🏠",name:"我的家",x:512,y:300,go:island}];
 ORDER.forEach(function(m){var c=info[m];if(c)list.push({icon:c[0],name:c[1],x:c[2],y:c[3],go:function(){start(m);}});});
 list.push({icon:"👥",name:"換玩家",x:512,y:150,go:players});
-window.LTR_MAP.open({box:menu,items:D.items,places:list,avatar:cur.av,title:cur.av+" "+esc(cur.name)+"　⭐ "+D.stars,adult:parent,say:function(t){say(t,"zh-TW");}});
+window.LTR_MAP.open({box:menu,items:window.LTR_ISLAND.all(D),places:list,avatar:cur.av,title:cur.av+" "+esc(cur.name)+"　⭐ "+D.stars,adult:parent,say:function(t){say(t,"zh-TW");}});
 }
-function island(){
-lastSel=0;
-show("<h1>🏝 "+esc(cur.name)+" 的島</h1><div style='margin:0 60px;min-height:300px;background:#ffe9a8;border-radius:60px;padding:30px'>"+land(D.items.slice(-60),48)+"</div>",[["🗺 回地圖",home]]);
-}
+function ctx(){return {show:show,menu:menu,D:D,save:save,sfx:sfx,home:home,name:esc(cur.name)};}
+function island(){lastSel=0;window.LTR_ISLAND.view(ctx());}
 function gift(m){
 var three=[],g;
 while(three.length<3){g=GIFTS[Math.floor(Math.random()*GIFTS.length)];if(three.indexOf(g)<0)three.push(g);}
 show("<h1>🎉 過關了！</h1><p>選一個禮物放到你的島上</p>",three.map(function(x){return ["<span style='font-size:80px'>"+x+"</span>",function(){
-var up=window.LTR_MAP.add(D.items,x);save();sfx([523,784,1047],0.12);
-show("<h1>"+x+" 放好了！</h1><p>"+up+"</p>"+land(D.items.slice(-30),48),[["🗺 回地圖",home],["🔁 再玩一次",function(){start(m);}]]);
+window.LTR_ISLAND.place(ctx(),x,function(){start(m);});
 }];}));
 }
 function levelList(){
