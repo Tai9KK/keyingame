@@ -92,7 +92,8 @@ return "abcdefghijklmnopqrstuvwxyz".split("");
 }
 function nextTarget(){
 var t=REG[S.mode].next(S.i,{set:D.set,pool:pool,rnd:rnd,say:say,letters:D.letters});
-t.n=0;S.t=t;S.x=1100;S.born=Date.now();S.err=0;
+t.n=0;S.t=t;S.bad="";
+if(t.fade>0.5)say(fingerOf(t.keys[0]),"zh-TW");S.x=1100;S.born=Date.now();S.err=0;
 S.intro=0;
 if(t.word){
 S.intro=S.born+2600;S.born=S.intro;
@@ -148,7 +149,7 @@ if(c===want){
 record(want,true);t.n++;
 if(t.n>=t.keys.length){if(t.word)say(t.word[0]);success();}else if(t.word){sfx([392,784],0.08);}
 }else{
-record(want,false);S.streak=0;S.err++;
+record(want,false);S.bad=c;S.badT=Date.now()+1200;if(t.fade!==undefined)t.fade=1;S.streak=0;S.err++;
 lockUntil=now+1200;sfx([220,185],0.15);
 cheer("✋ 找 "+want.toUpperCase());
 say("用"+fingerOf(want),"zh-TW");
@@ -156,7 +157,7 @@ say("用"+fingerOf(want),"zh-TW");
 }
 function chordCheck(c){
 var t=S.t,i,h,min=1e15,max=0;
-if(t.keys.indexOf(c)<0){D.chordTry++;S.streak=0;cheer("看看亮起來的按鍵喔");return;}
+if(t.keys.indexOf(c)<0){S.bad=c;S.badT=Date.now()+1200;D.chordTry++;S.streak=0;cheer("看看亮起來的按鍵喔");return;}
 for(i=0;i<t.keys.length;i++){
 h=held[t.keys[i]];
 if(!h){cheer("按住不放，再按下一個！");return;}
@@ -322,6 +323,12 @@ r=D.letters[k];
 h+="<p>😀 已經熟悉："+(good.join(" ")||"還沒有")+"</p><p>💪 還要多練："+(more.join(" ")||"目前沒有")+"</p><p>🌱 剛接觸："+(fresh1.join(" ")||"沒有")+"</p>";
 h+="<p>📖 打過的單字："+Object.keys(D.words).length+" 個　⭐ "+D.stars+"</p>";
 h+="<table><tr><th>最近玩的</th><th>秒</th><th>完成題數</th></tr>"+D.runs.map(function(x){return "<tr><td>"+x[0]+"</td><td>"+x[1]+"</td><td>"+x[2]+"</td></tr>";}).join("")+"</table>";
+var ZN=["左手小指","左手無名指","左手中指","左手食指","右手食指","右手中指","右手無名指","右手小指"],F=[],hand=[[0,0],[0,0]],i,x,pct=function(a){return a[1]?Math.round(100*a[0]/a[1])+"%":"－";};
+for(i=0;i<8;i++)F.push([0,0]);
+for(k in D.letters){x=ZN.indexOf(fingerOf(k));if(x<0)continue;r=D.letters[k];F[x][0]+=r[0];F[x][1]+=r[1];hand[x<4?0:1][0]+=r[0];hand[x<4?0:1][1]+=r[1];}
+h+="<table><tr><th>手指（依按鍵推算）</th><th>練習次數</th><th>正確率</th></tr><tr><th>左手合計</th><th>"+hand[0][1]+"</th><th>"+pct(hand[0])+"</th></tr><tr><th>右手合計</th><th>"+hand[1][1]+"</th><th>"+pct(hand[1])+"</th></tr>";
+for(i=0;i<8;i++)h+="<tr><td>"+ZN[i]+"</td><td>"+F[i][1]+"</td><td>"+pct(F[i])+"</td></tr>";
+h+="</table>";
 if(memory)h+="<p>此瀏覽器無法儲存，關閉頁面後紀錄會消失。</p>";
 show(h,[["返回",parent]]);
 }
@@ -370,7 +377,7 @@ ROWS.forEach(function(row,r){
 for(var j=0;j<row.length;j++){
 var c=row.charAt(j),kx=170+j*70+r*25,ky=442+r*70;
 var lit=t&&(t.chord?t.keys.indexOf(c)>=0:t.keys[t.n]===c);
-box(kx,ky,62,62,held[c]?"#2f9e44":lit?COL[fingerOf(c)]:"#fff");
+box(kx,ky,62,62,c===S.bad&&Date.now()<S.badT?"#e03131":held[c]?"#2f9e44":lit?COL[fingerOf(c)]:"#fff");
 g.strokeStyle=lit?"#17324d":COL[fingerOf(c)];g.lineWidth=lit?6:3;g.strokeRect(kx,ky,62,62);
 text(c.toUpperCase(),kx+31,ky+32,30);
 if(c==="f"||c==="j")box(kx+20,ky+50,22,4,"#17324d");
@@ -380,7 +387,7 @@ hands(t);
 }
 function hands(t){
 var h,j,i,x,len,on,up,lit=[];
-if(t)(t.chord?t.keys:[t.keys[t.n]||t.keys[0]]).forEach(function(c){lit.push(NAMES.indexOf(fingerOf(c)));});
+if(t&&!(t.fade<0.3))(t.chord?t.keys:[t.keys[t.n]||t.keys[0]]).forEach(function(c){lit.push(NAMES.indexOf(fingerOf(c)));});
 for(h=0;h<2;h++){
 x=h?905:25;
 for(j=0;j<4;j++){
