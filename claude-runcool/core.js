@@ -281,7 +281,7 @@ return ["<span style='font-size:80px'>"+x+"</span><br><span style='font-size:22p
 }));
 }
 function songPick(m){
-show("<h1>🎵 選一首歌</h1>",[["⭐","小星星"],["🐯","兩隻老虎"],["🐑","小綿羊"]].map(function(x,i){
+show("<h1>🎵 選一首歌</h1>",[["⭐","小星星"],["🐯","兩隻老虎"],["🐑","小綿羊"],["🌉","倫敦鐵橋"],["🔔","鈴兒響"]].map(function(x,i){
 return ["<div style='font-size:90px'>"+x[0]+"</div>"+x[1],function(){window.LTR_SONG=i;start(m);}];
 }));
 }
@@ -436,7 +436,7 @@ timed:["限時",[[0,"關"],[1,"開"]]],
 chord:["最多同時按",[[2,"兩鍵"],[3,"三鍵"],[4,"四鍵"]]],
 tempo:["節奏速度",[[1,"慢"],[2,"中"],[3,"快"]]],
 style:["玩法",[["drum","敲鼓"],["rhythm","跑酷"]]],
-song:["歌曲",[[0,"小星星"],[1,"兩隻老虎"],[2,"小綿羊"]]]
+song:["歌曲",[[0,"小星星"],[1,"兩隻老虎"],[2,"小綿羊"],[3,"倫敦鐵橋"],[4,"鈴兒響"]]]
 };
 var PICK={finger:["reach","speed"],chord:["chord","speed"],letter:["range","cs","timed","speed"],word:["walls","timed","speed"],speed:["range","speed"],rhythm:["style","song","tempo"],drum:["style","song","tempo"],mix:["reach","range","cs","walls","chord","speed"],free:[]};
 function modeSettings(){
