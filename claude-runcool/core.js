@@ -13,7 +13,7 @@ var MODES={},REG={},ORDER=[];
 window.LTR={get:function(id){return REG[id];},register:function(m){if(!REG[m.id])ORDER.push(m.id);REG[m.id]=m;MODES[m.id]=m.name;}};
 var memory=null;
 function fresh(){return {stars:0,items:[],letters:{},chordOk:0,chordTry:0,words:{},rt:0,rtn:0,runs:[],done:{},best:0,
-set:{level:1,time:60,walls:0,len:10,speed:1,range:"home",word:"short",timed:0,chord:2,sound:1,cs:0}};}
+set:{tempo:1,level:1,time:60,walls:0,len:10,speed:1,range:"home",word:"short",timed:0,chord:2,sound:1,cs:0}};}
 function read(k){try{var r=window.localStorage.getItem(k);return r?JSON.parse(r):null;}catch(e){memory="x";return null;}}
 function write(k,v){try{window.localStorage.setItem(k,JSON.stringify(v));}catch(e){memory="x";}}
 function dataKey(id){return id===1?"ltr1":"ltr1_"+id;}
@@ -101,11 +101,13 @@ setTimeout(function(){if(S.t===t&&S.on&&S.mode)say(t.word[0]);},1400);
 }
 S.limit=!!t.timed;
 }
+var lastScore="";
+function eapi(){return {now:S.elapsed,set:D.set,sfx:sfx,jump:jump,target:function(t){S.t=t;},add:function(){S.got++;D.stars++;}};}
 function start(m){
 if(window.LTR_MAP&&window.LTR_MAP.on)window.LTR_MAP.leave();
 S.mode=m;S.on=true;S.i=0;S.got=0;S.streak=0;S.elapsed=0;S.jy=0;S.vy=0;S.total=9999;
 held={};lockUntil=0;menu.style.display="none";pb.style.display=m?"block":"none";focusKey();
-if(m&&REG[m].free){S.t=null;S.msg="👉 按按看！";S.msgT=99999;}else{S.t=null;S.msgT=0;if(m)nextTarget();}
+if(m&&REG[m].free){S.t=null;S.msg="👉 按按看！";S.msgT=99999;}else{S.t=null;S.msgT=0;if(m&&REG[m].engine)REG[m].engine.start(eapi());else if(m)nextTarget();}
 }
 function focusKey(){try{inp.value="";inp.focus();}catch(e){}}
 function jump(){if(S.jy===0){S.vy=17;sfx([392,784],0.08);}}
@@ -133,12 +135,15 @@ D.runs.unshift([MODES[S.mode],Math.round(S.elapsed/1000),S.got]);D.runs=D.runs.s
 function finish(){
 D.done[S.mode]=(D.done[S.mode]||0)+1;logRun();
 sfx([523,659,784,1047,784,1047],0.13);var m=S.mode;S.mode=null;S.on=false;pb.style.display="none";
+var en=REG[m].engine;lastScore=en?en.score():"";
+if(en&&en.points()>(D.hi||0)){D.hi=en.points();lastScore+="　🏆 新紀錄！";save();}
 if(m!=="free"&&S.got>0){gift(m);return;}
 show("<h1>🎈 玩好了！</h1>",[["🗺 回地圖",home],["🔁 再玩一次",function(){start(m);}]]);
 }
 function press(c){
 var t=S.t;
 if(!S.on)return;
+if(S.mode&&REG[S.mode].engine){REG[S.mode].engine.hit(c,eapi());return;}
 if(S.mode&&REG[S.mode].free){jump();D.stars++;cheer(c.toUpperCase()+" ⭐");say(c);save();return;}
 if(!t)return;
 if(t.chord){chordCheck(c);return;}
@@ -269,6 +274,7 @@ if(fresh1.length){D.seen=open.length;save();sfx([523,659,784,1047,1319,1568],0.1
 var head=fresh1.length?"<h1>🎊 解鎖 "+fresh1.join(" ")+" 🎊</h1>":"<h1>🎉 過關了！</h1>";
 head+="<p>選一個禮物　"+(next?"⭐ "+D.stars+" / "+next[0]+" → ❓":"⭐ "+D.stars)+"</p>";
 if(!fresh1.length)say("過關了，選一個禮物","zh-TW");
+if(lastScore)head+="<p>"+lastScore+"</p>";
 show(head,three.map(function(x){
 var h=window.LTR_ISLAND.hint(D,x);
 return ["<span style='font-size:80px'>"+x+"</span><br><span style='font-size:22px'>"+(h||"&nbsp;")+"</span>",function(){window.LTR_ISLAND.place(ctx(),x,function(){start(m);});}];
@@ -314,6 +320,7 @@ show(h,[["儲存並返回",function(){keep();home();}],["直接選關卡",functi
 }
 function advanced(){
 var h="<h1>進階設定</h1>"+note("平常不用調整。改過之後，程度會顯示「自訂」。");
+h+=opt("tempo","節奏島速度",[[1,"慢"],[2,"中"],[3,"快"]]);
 h+=opt("speed","跑步速度",[[1,"慢"],[2,"中"],[3,"快"]]);
 h+=opt("reach","手指練習的按鍵",[[0,"中間一排（自動增加）"],[1,"加上 E I"],[2,"再加 R U T Y"],[3,"再加 Q W O P"],[4,"全部字母"]]);
 h+=opt("range","字母關出哪些字母",[["home","中間一排"],["am","A 到 M"],["all","A 到 Z"],["abc","照順序 A 到 J"]]);
@@ -321,7 +328,7 @@ h+=opt("cs","出現小寫字母",[[1,"開"],[0,"關"]]);
 h+=opt("walls","長單字（5 個字母以上）",[[0,"不出現"],[1,"偶爾"],[2,"常常"]]);
 h+=opt("timed","字母和單字要限時",[[0,"關"],[1,"開"]]);
 h+=opt("chord","雙手合作最多同時按",[[2,"兩鍵"],[3,"三鍵"],[4,"四鍵"]]);
-show(h,[["儲存",function(){if(readOpts(["speed","reach","range","cs","walls","timed","chord"]))D.set.level=0;save();parent();}]]);
+show(h,[["儲存",function(){if(readOpts(["tempo","speed","reach","range","cs","walls","timed","chord"]))D.set.level=0;save();parent();}]]);
 }
 function report(){
 var k,r,good=[],more=[],fresh1=[],h="<h1>"+esc(cur.name)+" 的學習紀錄</h1>";
@@ -412,9 +419,11 @@ function loop(){
 var now=Date.now(),dt=Math.min(50,now-(last||now)),k=dt/16.7,v;last=now;
 if(S.on&&S.mode){
 S.elapsed+=dt;played+=dt;
-if(REG[S.mode].free&&S.elapsed>=D.set.time*1000){finish();}v=D.set.speed*2.2*k;
+if((REG[S.mode].free||REG[S.mode].engine)&&S.elapsed>=D.set.time*1000){finish();}
+else if(REG[S.mode].engine){REG[S.mode].engine.update(eapi());}v=D.set.speed*2.2*k;
 if(S.t){
-if(S.t.beat){
+if(!S.mode||REG[S.mode].engine){}
+else if(S.t.beat){
 var P=S.t.beat,left;
 if(S.t.at===undefined)S.t.at=(Math.ceil(S.elapsed/P)+2)*P;
 if(S.elapsed>S.t.at+450){S.t.at+=P*2;cheer("🥁 下一拍再來");}
