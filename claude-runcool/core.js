@@ -143,6 +143,12 @@ if(S.mode&&REG[S.mode].free){jump();D.stars++;cheer(c.toUpperCase()+" ⭐");say(
 if(!t)return;
 if(t.chord){chordCheck(c);return;}
 var want=t.keys[t.n],now=Date.now();
+if(t.beat){
+if(c!==want){S.bad=c;S.badT=now+800;cheer("✋ 找 "+want.toUpperCase());}
+else if(t.at!==undefined&&Math.abs(S.elapsed-t.at)<=450){record(want,true);t.n++;success();}
+else cheer("👂 聽鼓聲～");
+return;
+}
 if(now<S.intro)return;
 if(now<lockUntil){lockUntil=Math.max(lockUntil,now+600);return;}
 if(c===want){
@@ -246,7 +252,7 @@ played=0;say("玩好久了，讓眼睛休息一下吧","zh-TW");
 show("<div style='font-size:150px;margin-top:60px'>"+cur.av+"🥱💤</div><h1>休息一下吧</h1>",[["😊 好",home]]);return;
 }
 show("",[]);
-var info={finger:["✋","手指村",150,200],chord:["🤝","雙手橋",150,360],letter:["🔤","字母森林",150,520],word:["🏃","跑酷城",874,200],speed:["⚡","閃電山",874,360],free:["🎈","氣球樂園",874,520],mix:["🌀","混合港",512,520]};
+var info={finger:["✋","手指村",150,200],chord:["🤝","雙手橋",150,360],letter:["🔤","字母森林",150,520],word:["🏃","跑酷城",874,200],speed:["⚡","閃電山",874,360],free:["🎈","氣球樂園",874,520],mix:["🌀","混合港",512,520],rhythm:["🥁","節奏島",340,520]};
 var list=[{icon:"🏠",name:"我的家",x:512,y:300,go:island}];
 ORDER.forEach(function(m){var c=info[m];if(c)list.push({icon:c[0],name:c[1],x:c[2],y:c[3],go:function(){start(m);}});});
 list.push({icon:"👥",name:"換玩家",x:512,y:150,go:players});
@@ -339,7 +345,7 @@ function text(s,x,y,size,c){g.fillStyle=c||"#17324d";g.font="bold "+size+"px san
 function draw(n){
 var i,x,t=S.t,run=Math.sin(n/70);
 var M=S.mode&&REG[S.mode];
-if(M){box(0,0,1024,660,"#bfe8ff");window.LTR_ROAD(g,{frac:Math.min(1,S.elapsed/(D.set.time*1000)),id:S.mode,t:t,x:S.x,jy:S.jy,free:!!M.free,held:held,got:S.got,total:S.total,av:cur?cur.av:"🐰",box:box,circle:circle,text:text});}else{
+if(M){box(0,0,1024,660,"#bfe8ff");window.LTR_ROAD(g,{beat:S.t&&S.t.beat?{pulse:1-(S.elapsed%S.t.beat)/S.t.beat,ready:S.t.at!==undefined&&Math.abs(S.elapsed-S.t.at)<=450}:null,frac:Math.min(1,S.elapsed/(D.set.time*1000)),id:S.mode,t:t,x:S.x,jy:S.jy,free:!!M.free,held:held,got:S.got,total:S.total,av:cur?cur.av:"🐰",box:box,circle:circle,text:text});}else{
 box(0,0,1024,660,"#bfe8ff");circle(900,110,45,"#ffd23f");
 for(i=0;i<5;i++){x=((i*300-S.scroll*0.3)%1500+1500)%1500-200;circle(x,370,150,"#a5dcae");}
 for(i=0;i<8;i++){x=((i*170-S.scroll*0.7)%1360+1360)%1360-100;box(x-6,310,12,65,"#9a6b45");circle(x,295,35,"#4fb477");}
@@ -405,7 +411,16 @@ if(S.on&&S.mode){
 S.elapsed+=dt;played+=dt;
 if(REG[S.mode].free&&S.elapsed>=D.set.time*1000){finish();}v=D.set.speed*2.2*k;
 if(S.t){
-if(Date.now()<S.intro){}
+if(S.t.beat){
+var P=S.t.beat,left;
+if(S.t.at===undefined)S.t.at=(Math.ceil(S.elapsed/P)+2)*P;
+if(S.elapsed>S.t.at+450){S.t.at+=P*2;cheer("🥁 下一拍再來");}
+left=S.t.at-S.elapsed;
+S.x=330+770*Math.max(0,Math.min(1,left/(P*2)));
+if(left>0)S.scroll+=v*2;
+if(Math.floor(S.elapsed/P)!==Math.floor((S.elapsed-dt)/P))sfx([110],0.14);
+}
+else if(Date.now()<S.intro){}
 else if(S.x>330){S.x-=v*(S.limit?1:2.2);S.scroll+=v*2;}
 else if(S.limit){S.x-=v;S.scroll+=v*2;if(S.x<230){S.streak=0;cheer("沒關係，再來一次！");S.x=1100;S.t.n=0;}}
 }else{S.scroll+=v*2;S.x-=v*5;}

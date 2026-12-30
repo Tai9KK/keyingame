@@ -104,6 +104,11 @@ if(now&&now.kind){
 v.circle(170,110,52+Math.sin(tick/8)*4,"#fff");
 v.text({finger:"✋",letter:"🔤",word:"🏃",chord:"🤝"}[now.kind],170,113,60);
 }
+if(v.beat){
+v.circle(170,110,44+v.beat.pulse*22,v.beat.ready?"#8ce99a":"#fff");
+v.text("🥁",170,113,60);
+if(v.beat.ready)v.text("👏",854,113,90);
+}
 if(v.free){for(i=0;i<5;i++)v.text("⭐",232+i*140,120+Math.sin(tick/20+i)*20,50);}
 else{
 for(i=fly.length-1;i>=0;i--){

@@ -41,7 +41,7 @@ M.down=function(n){
 var i;
 if(n>=37&&n<=40){if(dir!==n)since=Date.now();dir=n;until=Date.now()+650;return true;}
 if(n===13||n===32){if(near)near.go();return true;}
-i=n>=97?n-97:n-49;
+i=n===48||n===96?9:n>=97?n-97:n-49;
 if(i>=0&&i<places.length){x=places[i].x;y=places[i].y+20;dir=0;move();return true;}
 return false;
 };
