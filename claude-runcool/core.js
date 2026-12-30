@@ -286,7 +286,7 @@ return ["<div style='font-size:90px'>"+x[0]+"</div>"+x[1],function(){window.LTR_
 }));
 }
 function rhythmPick(){
-show("<h1>🥁 節奏島</h1>",[["<div style='font-size:90px'>🏃</div>跑酷",function(){songPick("rhythm");}],["<div style='font-size:90px'>🥁</div>敲鼓",function(){songPick("drum");}],["🗺 回地圖",home]]);
+show("<h1>🥁 節奏島</h1>",[["<div style='font-size:90px'>🥁</div>敲鼓",function(){songPick("drum");}],["<div style='font-size:90px'>🏃</div>跑酷",function(){songPick("rhythm");}],["🗺 回地圖",home]]);
 }
 function levelList(){
 var b=ORDER.filter(function(m){return m!=="calib";}).map(function(m){return [MODES[m],function(){start(m);}];});
