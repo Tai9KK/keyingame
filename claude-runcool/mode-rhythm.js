@@ -4,33 +4,61 @@ var SONG=("CCGGAAG-FFEEDDC-"+"CDECCDECEFG-EFG-"+"EDCDEEE-DDD-EGG-").split("");
 var PAT=["f","j","f","j","f","f","j","j"],st={},plays=0;
 function B(set){return [900,720,600][(set.tempo||1)-1];}
 function note(k,b){return {keys:[PAT[k%8]],n:0,k:k,time:(4+2*k)*b,hit:0};}
+function lag(){try{return Number(window.localStorage.getItem("ltr_offset"))||0;}catch(e){return window.LTR_LAG||0;}}
 function judge(text,a){st.text=text;st.textAt=a.now;}
 var engine={
-start:function(a){var b=B(a.set);st={b:b,beat:-1,notes:[note(0,b)],next:1,score:0,combo:0,perfect:0,good:0,text:"",textAt:-9999,off:(plays++%3)*16};a.target(st.notes[0]);},
+start:function(a){var b=B(a.set);st={b:b,beat:-1,notes:[note(0,b)],next:1,score:0,combo:0,perfect:0,good:0,text:"",textAt:-9999,off:(window.LTR_SONG||0)*16,lag:lag(),total:0};a.target(st.notes[0]);},
 update:function(a){
 var b=st.b,n=Math.floor(a.now/b),c,cur;
 if(n!==st.beat){
 st.beat=n;a.sfx([90],0.06);
-if(n>=4){c=SONG[(n-4+st.off)%SONG.length];if(NOTE[c])a.sfx([NOTE[c]],b/1000*0.55);}
+if(n>=4){c=SONG[st.off+(n-4)%16];if(NOTE[c])a.sfx([NOTE[c]],b/1000*0.55);}
 }
 while(st.next<st.notes[0].k+5)st.notes.push(note(st.next++,b));
 cur=st.notes[0];
-if(a.now>cur.time+(cur.hit?250:400)){
+if(a.now>cur.time+(cur.hit?250:400+Math.max(0,st.lag))){
+st.total++;
 if(!cur.hit){st.combo=0;judge("💨 下一個！",a);}
 st.notes.shift();a.target(st.notes[0]);
 }
 },
 hit:function(c,a){
-var cur=st.notes[0],d=Math.abs(a.now-cur.time),p;
+var cur=st.notes[0],d=Math.abs(a.now-st.lag-cur.time),p;
 a.sfx([c==="f"?180:c==="j"?260:130],0.09);
 if(cur.hit||d>400||c!==cur.keys[0])return;
 p=d<=180;cur.hit=1;st.combo++;
 if(p){st.perfect++;st.score+=100;judge("🌟 Perfect!",a);}else{st.good++;st.score+=50;judge("👍 Good!",a);}
 a.add();a.jump();
 },
-score:function(){return st.score?"🎵 "+st.score+" 分　🌟"+st.perfect+"　👍"+st.good:"";},
+score:function(){
+var hits=st.perfect+st.good,all=st.total+(st.notes[0].hit?1:0),r=all?hits/all:0,n=r>=0.8?3:r>=0.5?2:1;
+return "<span style='font-size:90px'>"+["⭐","⭐⭐","⭐⭐⭐"][n-1]+"</span><br>🎵 "+st.score+" 分　🌟"+st.perfect+"　👍"+st.good;
+},
 points:function(){return st.score;}
 };
+var cal={};
+LTR.register({id:"calib",name:"🎯 對拍校正",engine:{
+start:function(a){cal={beat:-1,d:[]};a.target({keys:["f"],n:0});},
+update:function(a){var n=Math.floor(a.now/900);if(n!==cal.beat){cal.beat=n;a.sfx([n%4?220:330],0.07);}},
+hit:function(c,a){
+var d=a.now-Math.round(a.now/900)*900,m;
+if(a.now<3000)return;
+cal.d.push(d);
+if(cal.d.length<8)return;
+cal.d.sort(function(x,y){return x-y;});
+m=Math.round(Math.max(-250,Math.min(350,(cal.d[3]+cal.d[4])/2)));
+window.LTR_LAG=m;
+try{window.localStorage.setItem("ltr_offset",m);}catch(e){}
+a.done("🎯 校正好了（"+m+" 毫秒）");
+},
+score:function(){return "";},points:function(){return 0;}
+},draw:function(g,v){
+var p=1-(v.now%900)/900;
+v.box(0,0,1024,430,"#fff1d6");
+v.text("跟著鼓聲按 F 鍵，共 8 下",512,80,40);
+v.circle(512,240,70+p*50,"#ffd23f");v.text("🥁",512,245,100);
+v.text(cal.d.length+" / 8",512,390,44);
+}});
 function hud(v){
 var i;
 if(v.now-st.textAt<700)v.text(st.text,512,95,64,"#e8467c");

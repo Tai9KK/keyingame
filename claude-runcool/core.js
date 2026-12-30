@@ -102,7 +102,7 @@ setTimeout(function(){if(S.t===t&&S.on&&S.mode)say(t.word[0]);},1400);
 S.limit=!!t.timed;
 }
 var lastScore="";
-function eapi(){return {now:S.elapsed,set:D.set,sfx:sfx,jump:jump,target:function(t){S.t=t;},add:function(){S.got++;D.stars++;}};}
+function eapi(){return {now:S.elapsed,set:D.set,sfx:sfx,jump:jump,target:function(t){S.t=t;},add:function(){S.got++;D.stars++;},done:function(msg){S.mode=null;S.on=false;pb.style.display="none";show("<h1>"+msg+"</h1>",[["返回",parent]]);}};}
 function start(m){
 if(window.LTR_MAP&&window.LTR_MAP.on)window.LTR_MAP.leave();
 S.mode=m;S.on=true;S.i=0;S.got=0;S.streak=0;S.elapsed=0;S.jy=0;S.vy=0;S.total=9999;
@@ -136,9 +136,9 @@ function finish(){
 D.done[S.mode]=(D.done[S.mode]||0)+1;logRun();
 sfx([523,659,784,1047,784,1047],0.13);var m=S.mode;S.mode=null;S.on=false;pb.style.display="none";
 var en=REG[m].engine;lastScore=en?en.score():"";
-if(en&&en.points()>(D.hi||0)){D.hi=en.points();lastScore+="　🏆 新紀錄！";save();}
+if(en&&m!=="calib"){if(en.points()>(D.hi||0)){D.hi=en.points();lastScore+="　🏆 新紀錄！";save();}else lastScore+="　最高 "+(D.hi||0);}
 if(m!=="free"&&S.got>0){gift(m);return;}
-show("<h1>🎈 玩好了！</h1>",[["🗺 回地圖",home],["🔁 再玩一次",function(){start(m);}]]);
+show("<h1>🎈 玩好了！</h1>"+(lastScore?"<p>"+lastScore+"</p>":""),[["🗺 回地圖",home],["🔁 再玩一次",function(){start(m);}]]);
 }
 function press(c){
 var t=S.t;
@@ -280,11 +280,16 @@ var h=window.LTR_ISLAND.hint(D,x);
 return ["<span style='font-size:80px'>"+x+"</span><br><span style='font-size:22px'>"+(h||"&nbsp;")+"</span>",function(){window.LTR_ISLAND.place(ctx(),x,function(){start(m);});}];
 }));
 }
+function songPick(m){
+show("<h1>🎵 選一首歌</h1>",[["⭐","小星星"],["🐯","兩隻老虎"],["🐑","小綿羊"]].map(function(x,i){
+return ["<div style='font-size:90px'>"+x[0]+"</div>"+x[1],function(){window.LTR_SONG=i;start(m);}];
+}));
+}
 function rhythmPick(){
-show("<h1>🥁 節奏島</h1>",[["<div style='font-size:90px'>🏃</div>跑酷",function(){start("rhythm");}],["<div style='font-size:90px'>🥁</div>敲鼓",function(){start("drum");}],["🗺 回地圖",home]]);
+show("<h1>🥁 節奏島</h1>",[["<div style='font-size:90px'>🏃</div>跑酷",function(){songPick("rhythm");}],["<div style='font-size:90px'>🥁</div>敲鼓",function(){songPick("drum");}],["🗺 回地圖",home]]);
 }
 function levelList(){
-var b=ORDER.map(function(m){return [MODES[m],function(){start(m);}];});
+var b=ORDER.filter(function(m){return m!=="calib";}).map(function(m){return [MODES[m],function(){start(m);}];});
 b.push(["鍵盤測試",test,1],["返回",parent,1]);
 show("<h1>直接選關卡</h1>",b);
 }
@@ -316,7 +321,7 @@ h+=opt("time","每一關玩多久",[[30,"30 秒"],[60,"1 分鐘"],[120,"2 分鐘
 h+=opt("level","孩子的程度",levels)+note("剛開始：只用中間一排，慢慢來。熟悉中：字母變多。挑戰：全部字母、限時。");
 h+=opt("sound","聲音",[[1,"開"],[0,"關"]]);
 function keep(){var old=D.set.level;readOpts(["time","sound","level"]);if(D.set.level&&D.set.level!==old)preset(D.set.level);save();}
-show(h,[["儲存並返回",function(){keep();home();}],["直接選關卡",function(){keep();levelList();},1],["學習紀錄",function(){keep();report();},1],["進階設定",function(){keep();advanced();},1],["改暱稱／頭貼",function(){pickAvatar(cur);},1],["刪除這位玩家",removeAsk,1]]);
+show(h,[["儲存並返回",function(){keep();home();}],["🎯 對拍校正",function(){keep();start("calib");},1],["直接選關卡",function(){keep();levelList();},1],["學習紀錄",function(){keep();report();},1],["進階設定",function(){keep();advanced();},1],["改暱稱／頭貼",function(){pickAvatar(cur);},1],["刪除這位玩家",removeAsk,1]]);
 }
 function advanced(){
 var h="<h1>進階設定</h1>"+note("平常不用調整。改過之後，程度會顯示「自訂」。");
