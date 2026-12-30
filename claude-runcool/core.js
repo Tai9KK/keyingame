@@ -254,7 +254,7 @@ show("<div style='font-size:150px;margin-top:60px'>"+cur.av+"🥱💤</div><h1>�
 show("",[]);
 var info={finger:["✋","手指村",150,200],chord:["🤝","雙手橋",150,360],letter:["🔤","字母森林",150,520],word:["🏃","跑酷城",874,200],speed:["⚡","閃電山",874,360],free:["🎈","氣球樂園",874,520],mix:["🌀","混合港",512,520],rhythm:["🥁","節奏島",340,520]};
 var list=[{icon:"🏠",name:"我的家",x:512,y:300,go:island}];
-ORDER.forEach(function(m){var c=info[m];if(c)list.push({icon:c[0],name:c[1],x:c[2],y:c[3],go:function(){start(m);}});});
+ORDER.forEach(function(m){var c=info[m];if(c)list.push({icon:c[0],name:c[1],x:c[2],y:c[3],go:function(){if(m==="rhythm")rhythmPick();else start(m);}});});
 list.push({icon:"👥",name:"換玩家",x:512,y:150,go:players});
 window.LTR_MAP.open({box:menu,items:window.LTR_ISLAND.all(D),places:list,avatar:cur.av,title:cur.av+" "+esc(cur.name)+"　⭐ "+D.stars,adult:parent,say:function(t){say(t,"zh-TW");}});
 }
@@ -273,6 +273,9 @@ show(head,three.map(function(x){
 var h=window.LTR_ISLAND.hint(D,x);
 return ["<span style='font-size:80px'>"+x+"</span><br><span style='font-size:22px'>"+(h||"&nbsp;")+"</span>",function(){window.LTR_ISLAND.place(ctx(),x,function(){start(m);});}];
 }));
+}
+function rhythmPick(){
+show("<h1>🥁 節奏島</h1>",[["<div style='font-size:90px'>🏃</div>跑酷",function(){start("rhythm");}],["<div style='font-size:90px'>🥁</div>敲鼓",function(){start("drum");}],["🗺 回地圖",home]]);
 }
 function levelList(){
 var b=ORDER.map(function(m){return [MODES[m],function(){start(m);}];});
@@ -345,7 +348,7 @@ function text(s,x,y,size,c){g.fillStyle=c||"#17324d";g.font="bold "+size+"px san
 function draw(n){
 var i,x,t=S.t,run=Math.sin(n/70);
 var M=S.mode&&REG[S.mode];
-if(M){box(0,0,1024,660,"#bfe8ff");window.LTR_ROAD(g,{beat:S.t&&S.t.beat?{pulse:1-(S.elapsed%S.t.beat)/S.t.beat,ready:S.t.at!==undefined&&Math.abs(S.elapsed-S.t.at)<=450}:null,frac:Math.min(1,S.elapsed/(D.set.time*1000)),id:S.mode,t:t,x:S.x,jy:S.jy,free:!!M.free,held:held,got:S.got,total:S.total,av:cur?cur.av:"🐰",box:box,circle:circle,text:text});}else{
+if(M){box(0,0,1024,660,"#bfe8ff");(M.draw||window.LTR_ROAD)(g,{now:S.elapsed,beat:S.t&&S.t.beat?{pulse:1-(S.elapsed%S.t.beat)/S.t.beat,ready:S.t.at!==undefined&&Math.abs(S.elapsed-S.t.at)<=450}:null,frac:Math.min(1,S.elapsed/(D.set.time*1000)),id:S.mode,t:t,x:S.x,jy:S.jy,free:!!M.free,held:held,got:S.got,total:S.total,av:cur?cur.av:"🐰",box:box,circle:circle,text:text});}else{
 box(0,0,1024,660,"#bfe8ff");circle(900,110,45,"#ffd23f");
 for(i=0;i<5;i++){x=((i*300-S.scroll*0.3)%1500+1500)%1500-200;circle(x,370,150,"#a5dcae");}
 for(i=0;i<8;i++){x=((i*170-S.scroll*0.7)%1360+1360)%1360-100;box(x-6,310,12,65,"#9a6b45");circle(x,295,35,"#4fb477");}
