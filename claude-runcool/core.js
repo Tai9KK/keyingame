@@ -420,7 +420,43 @@ circle(x+j*26+11,545-len-up,11,on?COL[NAMES[i]]:"#ffd9b8");
 box(x,540,100,50,"#ffd9b8");box(h?x-20:x+100,548,24,30,"#ffd9b8");
 }
 }
+var gear=document.createElement("div");
+gear.innerHTML="⚙";
+gear.style.cssText="position:absolute;right:12px;top:80px;width:58px;height:52px;line-height:52px;text-align:center;font-size:32px;background:#fff;border-radius:16px;display:none;cursor:pointer";
+wrap.appendChild(gear);window.LTR_GEAR=gear;
+var DEF={
+time:["每一關玩多久",[[30,"30 秒"],[60,"1 分鐘"],[120,"2 分鐘"],[180,"3 分鐘"]]],
+sound:["聲音",[[1,"開"],[0,"關"]]],
+speed:["跑步速度",[[1,"慢"],[2,"中"],[3,"快"]]],
+reach:["手指練習的按鍵",[[0,"中間一排（自動增加）"],[1,"加上 E I"],[2,"再加 R U T Y"],[3,"再加 Q W O P"],[4,"全部字母"]]],
+range:["出哪些字母",[["home","中間一排"],["am","A 到 M"],["all","A 到 Z"],["abc","照順序 A 到 J"]]],
+cs:["出現小寫字母",[[1,"開"],[0,"關"]]],
+walls:["長單字",[[0,"不出現"],[1,"偶爾"],[2,"常常"]]],
+timed:["限時",[[0,"關"],[1,"開"]]],
+chord:["最多同時按",[[2,"兩鍵"],[3,"三鍵"],[4,"四鍵"]]],
+tempo:["節奏速度",[[1,"慢"],[2,"中"],[3,"快"]]],
+style:["玩法",[["drum","敲鼓"],["rhythm","跑酷"]]],
+song:["歌曲",[[0,"小星星"],[1,"兩隻老虎"],[2,"小綿羊"]]]
+};
+var PICK={finger:["reach","speed"],chord:["chord","speed"],letter:["range","cs","timed","speed"],word:["walls","timed","speed"],speed:["range","speed"],rhythm:["style","song","tempo"],drum:["style","song","tempo"],mix:["reach","range","cs","walls","chord","speed"],free:[]};
+function modeSettings(){
+var m=S.mode;if(!m||!S.on)return;
+S.on=false;held={};
+var names=["time","sound"].concat(PICK[m]||[]);
+D.set.style=m;D.set.song=window.LTR_SONG||0;
+var btns=[["▶ 不改，繼續玩",function(){menu.style.display="none";S.on=true;focusKey();}],["✔ 儲存並重新開始",function(){
+var next=D.set.style,before=JSON.stringify(PICK[m]||[]),old=(PICK[m]||[]).map(function(n){return D.set[n];}).join();
+readOpts(names);
+if((PICK[m]||[]).map(function(n){return D.set[n];}).join()!==old&&m!=="rhythm"&&m!=="drum")D.set.level=0;
+if(m==="rhythm"||m==="drum"){window.LTR_SONG=D.set.song;next=D.set.style;}else next=m;
+save();logRun();start(next);
+}]];
+if(m==="rhythm"||m==="drum")btns.push(["🎯 對拍校正",function(){logRun();start("calib");},1]);
+show("<h1 style='font-size:40px'>⚙ "+MODES[m]+" 設定</h1>"+names.map(function(n){return opt(n,DEF[n][0],DEF[n][1]);}).join(""),btns);
+}
+gear.onclick=modeSettings;
 function loop(){
+gear.style.display=S.mode&&S.on&&S.mode!=="calib"&&menu.style.display==="none"?"block":"none";
 var now=Date.now(),dt=Math.min(50,now-(last||now)),k=dt/16.7,v;last=now;
 if(S.on&&S.mode){
 S.elapsed+=dt;played+=dt;

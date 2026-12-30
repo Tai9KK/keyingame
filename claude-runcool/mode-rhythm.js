@@ -62,8 +62,8 @@ v.text(cal.d.length+" / 8",512,390,44);
 function hud(v){
 var i;
 if(v.now-st.textAt<700)v.text(st.text,512,95,64,"#e8467c");
-v.text("🎵 "+st.score,900,100,40);
-if(st.combo>=3){v.text("x"+st.combo,900,150,40,"#e8467c");for(i=0;i<5;i++)v.text(i%2?"🌟":"✨",200+i*160,385+Math.sin(v.now/120+i)*18,44);}
+v.text("🎵 "+st.score,850,100,40);
+if(st.combo>=3){v.text("x"+st.combo,850,150,40,"#e8467c");for(i=0;i<5;i++)v.text(i%2?"🌟":"✨",200+i*160,385+Math.sin(v.now/120+i)*18,44);}
 }
 LTR.register({id:"rhythm",name:"🏃 節奏跑酷",engine:engine,draw:function(g,v){
 var cur=st.notes&&st.notes[0];
