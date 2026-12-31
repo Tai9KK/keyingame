@@ -15,6 +15,7 @@ function div(css,html){var d=document.createElement("div");d.style.cssText="posi
 function place(p){
 var d=div("left:"+(p.x-75)+"px;top:"+(p.y-62)+"px;width:150px;height:124px;text-align:center;line-height:1.15;border-radius:30px",
 "<div style='font-size:70px;line-height:84px'>"+p.icon+"</div><div style='display:inline-block;background:#fff;border-radius:14px;padding:2px 12px;font-size:24px;font-weight:bold;white-space:nowrap'>"+p.name+"</div>");
+if(p.done){var ok=document.createElement("div");ok.style.cssText="position:absolute;right:6px;top:0;font-size:34px";ok.innerHTML="✅";d.appendChild(ok);}
 d.onclick=p.go;p.el=d;
 }
 function move(){

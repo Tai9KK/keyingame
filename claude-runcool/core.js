@@ -117,7 +117,7 @@ function success(){
 var t=S.t;
 D.rt+=Date.now()-S.born;D.rtn++;
 if(t.word)D.words[t.word[0]]=1;
-sfx([523,659,784],0.1);S.streak++;if(S.streak>D.best)D.best=S.streak;
+sfx([523,659,784],0.1);S.mood=1;S.moodT=Date.now()+900;S.streak++;if(S.streak>D.best)D.best=S.streak;
 S.got++;D.stars+=1+(t.bonus||0);jump();S.t=null;S.i++;
 cheer(rnd(["👍 好棒！","🎉 太棒了！","🌟 好厲害！","👏 做到了！"]));
 save();
@@ -135,6 +135,10 @@ D.runs.unshift([MODES[S.mode],Math.round(S.elapsed/1000),S.got]);D.runs=D.runs.s
 function finish(){
 D.done[S.mode]=(D.done[S.mode]||0)+1;logRun();
 sfx([523,659,784,1047,784,1047],0.13);var m=S.mode;S.mode=null;S.on=false;pb.style.display="none";
+if(m!=="calib"){
+if(!D.today||D.today.d!==today())D.today={d:today(),m:{}};
+D.today.m[m==="drum"?"rhythm":m]=1;save();
+}
 var en=REG[m].engine;lastScore=en?en.score():"";
 if(en&&m!=="calib"){if(en.points()>(D.hi||0)){D.hi=en.points();lastScore+="　🏆 新紀錄！";save();}else lastScore+="　最高 "+(D.hi||0);}
 if(m!=="free"&&S.got>0){gift(m);return;}
@@ -160,7 +164,7 @@ if(c===want){
 record(want,true);t.n++;
 if(t.n>=t.keys.length){if(t.word)say(t.word[0]);success();}else if(t.word){sfx([392,784],0.08);}
 }else{
-record(want,false);S.bad=c;S.badT=Date.now()+1200;if(t.fade!==undefined)t.fade=1;S.streak=0;S.err++;
+record(want,false);S.mood=2;S.moodT=Date.now()+1200;S.bad=c;S.badT=Date.now()+1200;if(t.fade!==undefined)t.fade=1;S.streak=0;S.err++;
 lockUntil=now+1200;sfx([220,185],0.15);
 cheer("✋ 找 "+want.toUpperCase());
 say("用"+fingerOf(want),"zh-TW");
@@ -194,13 +198,13 @@ document.addEventListener("keydown",function(e){
 if(e.metaKey||e.ctrlKey)return;
 var n=e.keyCode||e.which;
 if(window.LTR_MAP&&window.LTR_MAP.on){if(window.LTR_MAP.down(n))e.preventDefault();return;}
-if(menu.style.display!=="none"){if(menuKey(n))e.preventDefault();return;}
+if(menu.style.display!=="none"){if(e.target&&/SELECT|TEXTAREA/.test(e.target.tagName))return;if(menuKey(n))e.preventDefault();return;}
 if(n===27||n===13){e.preventDefault();if(pb.style.display!=="none")pb.onclick();return;}
 var c=keyName(e);
 if(c){e.preventDefault();seen=Date.now();down(c);}
 },false);
 document.addEventListener("keypress",function(e){
-if(e.target&&e.target.id==="nm")return;
+if(e.target&&(e.target.id==="nm"||e.target.tagName==="TEXTAREA"))return;
 var c=String.fromCharCode(e.charCode||e.which).toLowerCase();
 if(Date.now()-seen>50&&/^[a-z;:]$/.test(c)){down(c===":"?";":c);}
 },false);
@@ -242,7 +246,7 @@ if(n>=37&&n<=40&&nav.length){if(nav[sel].pos){step(n);return true;}sel=(sel+(n<3
 return false;
 }
 document.addEventListener("click",function(e){
-if(e&&e.target&&/SELECT|OPTION|INPUT/.test(e.target.tagName))return;
+if(e&&e.target&&/SELECT|OPTION|INPUT|TEXTAREA/.test(e.target.tagName))return;
 var nm=$("nm");if(nm){nm.focus();}else{focusKey();}
 if(!unlocked){unlocked=true;say(" ");sfx([1],0.05);}
 audio();
@@ -259,7 +263,7 @@ show("<div style='font-size:150px;margin-top:60px'>"+cur.av+"🥱💤</div><h1>�
 show("",[]);
 var info={finger:["✋","手指村",150,200],chord:["🤝","雙手橋",150,360],letter:["🔤","字母森林",150,520],word:["🏃","跑酷城",874,200],speed:["⚡","閃電山",874,360],free:["🎈","氣球樂園",874,520],mix:["🌀","混合港",512,520],rhythm:["🥁","節奏島",340,520]};
 var list=[{icon:"🏠",name:"我的家",x:512,y:300,go:island}];
-ORDER.forEach(function(m){var c=info[m];if(c)list.push({icon:c[0],name:c[1],x:c[2],y:c[3],go:function(){if(m==="rhythm")rhythmPick();else start(m);}});});
+ORDER.forEach(function(m){var c=info[m];if(c)list.push({done:!!(D.today&&D.today.d===today()&&D.today.m[m]),icon:c[0],name:c[1],x:c[2],y:c[3],go:function(){if(m==="rhythm")rhythmPick();else start(m);}});});
 list.push({icon:"👥",name:"換玩家",x:512,y:150,go:players});
 window.LTR_MAP.open({box:menu,items:window.LTR_ISLAND.all(D),places:list,avatar:cur.av,title:cur.av+" "+esc(cur.name)+"　⭐ "+D.stars,adult:parent,say:function(t){say(t,"zh-TW");}});
 }
@@ -272,7 +276,7 @@ var fresh1=open.slice(D.seen||0),pool=GIFTS.concat(open),three=fresh1.slice(-2),
 while(three.length<3){g=rnd(pool);if(three.indexOf(g)<0)three.push(g);}
 if(fresh1.length){D.seen=open.length;save();sfx([523,659,784,1047,1319,1568],0.14);say("新朋友來了","zh-TW");}
 var head=fresh1.length?"<h1>🎊 解鎖 "+fresh1.join(" ")+" 🎊</h1>":"<h1>🎉 過關了！</h1>";
-head+="<p>選一個禮物　"+(next?"⭐ "+D.stars+" / "+next[0]+" → ❓":"⭐ "+D.stars)+"</p>";
+head+="<p style='font-size:40px'>🎁 1️⃣ 2️⃣ 3️⃣　"+(next?"⭐ "+D.stars+" / "+next[0]+" → ❓":"⭐ "+D.stars)+"</p>";
 if(!fresh1.length)say("過關了，選一個禮物","zh-TW");
 if(lastScore)head+="<p>"+lastScore+"</p>";
 show(head,three.map(function(x){
@@ -296,7 +300,7 @@ show("<h1>直接選關卡</h1>",b);
 function pause(){
 if(!S.mode||!S.on)return;
 S.on=false;held={};
-show("<h1>休息一下</h1>",[["繼續玩",function(){menu.style.display="none";S.on=true;focusKey();}],["重新開始",function(){start(S.mode);}],["回主畫面",function(){logRun();home();}]]);
+show("<h1 style='font-size:90px'>⏸</h1>",[["<div style='font-size:90px'>▶️</div>繼續",function(){menu.style.display="none";S.on=true;focusKey();}],["<div style='font-size:90px'>🔁</div>重來",function(){start(S.mode);}],["<div style='font-size:90px'>🗺</div>地圖",function(){logRun();home();}]]);
 }
 pb.onclick=pause;
 function test(){
@@ -313,6 +317,37 @@ var changed=false;
 names.forEach(function(n){var el=$("o_"+n),v;if(!el)return;v=el.value;v=isNaN(Number(v))?v:Number(v);if(D.set[n]!==v){D.set[n]=v;changed=true;}});
 return changed;
 }
+function area(value){
+var el=$("bk");el.value=value;
+el.style.cssText="width:800px;height:240px;font-size:14px;-webkit-user-select:text;user-select:text";
+return el;
+}
+function backupScreen(){
+var o={app:"ltr",players:P,data:{},lag:0};
+save();
+P.forEach(function(pl){o.data[pl.id]=cache[pl.id]||read(dataKey(pl.id))||fresh();});
+try{o.lag=Number(window.localStorage.getItem("ltr_offset"))||0;}catch(e){}
+show("<h1>💾 備份</h1><p>長按文字框 → 全選 → 拷貝，貼到備忘錄保存。</p><textarea id='bk' readonly></textarea><br>",[["返回",parent],["📥 從備份還原",restoreScreen,1]]);
+area(JSON.stringify(o));
+}
+function restoreScreen(){
+show("<h1>📥 還原</h1><p id='bkm'>把備份文字貼在下面。</p><textarea id='bk'></textarea><br>",[["返回",parent],["下一步",function(){
+var o=window.LTR_BACKUP.check($("bk").value,AV);
+if(!o){$("bkm").innerHTML="❌ 看不懂這段文字，請確認整段都有貼上。";return;}
+restoreAsk(o);
+},1]]);
+area("");
+}
+function restoreAsk(o){
+show("<h1>確定還原？</h1><p>目前這台裝置的玩家和紀錄會被取代。</p><p>"+o.players.map(function(p){return p.av+" "+esc(p.name)+" ⭐"+Number(o.data[p.id].stars);}).join("　")+"</p>",[["取消",parent],["確定還原",function(){
+[1,2,3,4].forEach(function(i){try{window.localStorage.removeItem(dataKey(i));}catch(e){}});
+o.players.forEach(function(p){write(dataKey(p.id),o.data[p.id]);});
+write("ltr_players",o.players);
+try{window.localStorage.setItem("ltr_offset",Number(o.lag)||0);}catch(e){}
+P=o.players;cache={};cur=null;D=fresh();players();
+},1]]);
+}
+function today(){var d=new Date();return d.getFullYear()+"-"+d.getMonth()+"-"+d.getDate();}
 function parent(){
 var levels=[[1,"剛開始"],[2,"熟悉中"],[3,"挑戰"]];
 if(!D.set.level)levels.push([0,"自訂"]);
@@ -321,7 +356,7 @@ h+=opt("time","每一關玩多久",[[30,"30 秒"],[60,"1 分鐘"],[120,"2 分鐘
 h+=opt("level","孩子的程度",levels)+note("剛開始：只用中間一排，慢慢來。熟悉中：字母變多。挑戰：全部字母、限時。");
 h+=opt("sound","聲音",[[1,"開"],[0,"關"]]);
 function keep(){var old=D.set.level;readOpts(["time","sound","level"]);if(D.set.level&&D.set.level!==old)preset(D.set.level);save();}
-show(h,[["儲存並返回",function(){keep();home();}],["🎯 對拍校正",function(){keep();start("calib");},1],["直接選關卡",function(){keep();levelList();},1],["學習紀錄",function(){keep();report();},1],["進階設定",function(){keep();advanced();},1],["改暱稱／頭貼",function(){pickAvatar(cur);},1],["刪除這位玩家",removeAsk,1]]);
+show(h,[["儲存並返回",function(){keep();home();}],["🎯 對拍校正",function(){keep();start("calib");},1],["💾 備份還原",function(){keep();backupScreen();},1],["直接選關卡",function(){keep();levelList();},1],["學習紀錄",function(){keep();report();},1],["進階設定",function(){keep();advanced();},1],["改暱稱／頭貼",function(){pickAvatar(cur);},1],["刪除這位玩家",removeAsk,1]]);
 }
 function advanced(){
 var h="<h1>進階設定</h1>"+note("平常不用調整。改過之後，程度會顯示「自訂」。");
@@ -356,11 +391,22 @@ show(h,[["返回",parent]]);
 
 function circle(x,y,r,c){g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill();}
 function box(x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h);}
-function text(s,x,y,size,c){g.fillStyle=c||"#17324d";g.font="bold "+size+"px sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText(s,x,y);}
+var IMG={};
+function loadImages(){
+(window.LTR_IMAGES||[]).forEach(function(name){
+if(!window.Image)return;
+(window.LTR_WORDS||[]).forEach(function(w){
+if(w[0]!==name)return;
+var im=new window.Image();im.onload=function(){IMG[w[1]]=im;};im.src=name+".png";
+});
+});
+}
+function text(s,x,y,size,c){
+if(IMG[s]){g.drawImage(IMG[s],x-size/2,y-size/2,size,size);return;}g.fillStyle=c||"#17324d";g.font="bold "+size+"px sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText(s,x,y);}
 function draw(n){
 var i,x,t=S.t,run=Math.sin(n/70);
 var M=S.mode&&REG[S.mode];
-if(M){box(0,0,1024,660,"#bfe8ff");(M.draw||window.LTR_ROAD)(g,{now:S.elapsed,beat:S.t&&S.t.beat?{pulse:1-(S.elapsed%S.t.beat)/S.t.beat,ready:S.t.at!==undefined&&Math.abs(S.elapsed-S.t.at)<=450}:null,frac:Math.min(1,S.elapsed/(D.set.time*1000)),id:S.mode,t:t,x:S.x,jy:S.jy,free:!!M.free,held:held,got:S.got,total:S.total,av:cur?cur.av:"🐰",box:box,circle:circle,text:text});}else{
+if(M){box(0,0,1024,660,"#bfe8ff");(M.draw||window.LTR_ROAD)(g,{mood:Date.now()<S.moodT?S.mood:0,now:S.elapsed,beat:S.t&&S.t.beat?{pulse:1-(S.elapsed%S.t.beat)/S.t.beat,ready:S.t.at!==undefined&&Math.abs(S.elapsed-S.t.at)<=450}:null,frac:Math.min(1,S.elapsed/(D.set.time*1000)),id:S.mode,t:t,x:S.x,jy:S.jy,free:!!M.free,held:held,got:S.got,total:S.total,av:cur?cur.av:"🐰",box:box,circle:circle,text:text});}else{
 box(0,0,1024,660,"#bfe8ff");circle(900,110,45,"#ffd23f");
 for(i=0;i<5;i++){x=((i*300-S.scroll*0.3)%1500+1500)%1500-200;circle(x,370,150,"#a5dcae");}
 for(i=0;i<8;i++){x=((i*170-S.scroll*0.7)%1360+1360)%1360-100;box(x-6,310,12,65,"#9a6b45");circle(x,295,35,"#4fb477");}
@@ -490,5 +536,5 @@ wrap.style.webkitTransform=tr+" "+full;wrap.style.transform=tr+" "+full;
 window.addEventListener("resize",fit,false);
 window.addEventListener("orientationchange",function(){setTimeout(fit,300);},false);
 cv.onclick=focusKey;
-window.addEventListener("load",function(){fit();players();loop();},false);
+window.addEventListener("load",function(){loadImages();fit();players();loop();},false);
 })();

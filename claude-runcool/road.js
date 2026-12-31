@@ -85,7 +85,10 @@ jump=Math.min(jump,130);
 s=Math.sin(run*18)*10;
 v.circle(490+px,405-jump+s,13,"#17324d");v.circle(534+px,405-jump-s,13,"#17324d");
 v.circle(512+px,377-jump,34,"#ff5964");
-v.text(v.av,512+px,325-jump,70);
+f=v.mood===1?Math.sin(tick/2)*16:v.mood===2?14:0;
+v.text(v.av,512+px+f,325-jump,70);
+if(v.mood===1){v.text("✨",452+px,300-jump,40);v.text("💕",576+px,300-jump,40);}
+if(v.mood===2)v.text("❓",580+px,290-jump,50);
 if(word){
 v.text(word[1],512,105,90);v.text(word[2],640,110,26,T===TH[2]?"#fff":"#17324d");
 for(i=0;i<L;i++){
